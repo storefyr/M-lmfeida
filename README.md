@@ -43,11 +43,12 @@ APK'en hentes med `scripts/fetch-apk.sh` (se `Source0` i `rpm/harbour-malmfeida.
 
 ## Installation og opdatering på enheden
 
-Én kommando på Jolla Phone (henter seneste release-RPM og installerer/opdaterer via `pkcon`;
-spørger kun om devel-su-adgangskoden):
+På Jolla Phone (henter seneste release-RPM og installerer/opdaterer via `pkcon`;
+spørger kun om devel-su-adgangskoden). Vigtigt: download først, så scriptet kører med
+terminal på stdin – ellers kan `devel-su` ikke spørge om kodeord:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/main/scripts/install.sh -o /tmp/malmfeida-install.sh && sh /tmp/malmfeida-install.sh
 ```
 
 Scriptet ligger i `scripts/install.sh` og virker både ved første installation og ved opdatering

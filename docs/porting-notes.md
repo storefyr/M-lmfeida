@@ -55,6 +55,11 @@ app-data via Android App Supports indstillinger eller filhåndtering.
   `browser_download_url` for `*aarch64.rpm`, downloader til `/tmp` og kører
   `devel-su pkcon install-local -y --allow-untrusted <rpm>` (pkcon `-y` = `--noninteractive`;
   `install-local` opgraderer ved nyere version, så samme kommando bruges til update).
+  Scriptet skal køres direkte i terminalen (`sh /tmp/...sh`), IKKE via `curl | sh`: devel-su/PAM
+  kan ikke spørge om kodeord uden tty og fejler ellers med "Auth failed: Authentication token
+  manipulation error". Scriptet advarer hvis stdin ikke er en tty, og ved fejl tjekkes at
+  Developer mode + kodeord er sat (Indstillinger -> Udviklerværktøjer). pkcon exit 5 = allerede
+  nyeste version.
 - Udgivelse: push tag `v*` → `release.yml` bygger RPM (aarch64) og laver GitHub-release via
   `softprops/action-gh-release@v2` (samme mønster som `storefyr/Sko-a`).
 - Bemærk: GitHub API uden token har rate limit (60 req/time/IP) – upraktisk ved hånd, fint til

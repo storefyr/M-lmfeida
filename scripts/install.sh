@@ -2,8 +2,15 @@
 set -eu
 
 REPO="storefyr/M-lmfeida"
+BRANCH="main"
 API="https://api.github.com/repos/${REPO}/releases/latest"
 TMP="${TMPDIR:-/tmp}/harbour-malmfeida-latest.aarch64.rpm"
+
+if [ ! -t 0 ]; then
+    echo "Bemærk: stdin er ikke en terminal – devel-su kan ikke spørge om kodeord via pipe." >&2
+    echo "Download og kør i stedet direkte i terminalen:" >&2
+    echo "  curl -fsSL https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/install.sh -o /tmp/malmfeida-install.sh && sh /tmp/malmfeida-install.sh" >&2
+fi
 
 fetch() {
     url="$1"
@@ -34,6 +41,22 @@ echo "Downloader ${URL} ..."
 fetch "$URL" "$TMP"
 
 echo "Nuværende version: $(rpm -q harbour-malmfeida 2>/dev/null || echo 'ikke installeret')"
+
+if ! command -v devel-su >/dev/null 2>&1; then
+    echo "Fejl: devel-su findes ikke – aktiver Developer mode (Indstillinger -> Udviklerværktøjer)." >&2
+    exit 1
+fi
+
 echo "Installerer/opdaterer harbour-malmfeida ..."
-devel-su pkcon install-local -y --allow-untrusted "$TMP"
+rc=0
+devel-su pkcon install-local -y --allow-untrusted "$TMP" || rc=$?
+case "$rc" in
+    0) echo "Installeret/opdateret." ;;
+    5) echo "Allerede installeret i denne version." ;;
+    *)
+        echo "Fejl (exit $rc). Kontroller at Developer mode er aktiveret og kodeordet sat (Indstillinger -> Udviklerværktøjer)," >&2
+        echo "og at scriptet køres direkte i terminalen (ikke via pipe). RPM ligger stadig i $TMP" >&2
+        exit "$rc"
+        ;;
+esac
 echo "Færdig. Start Málmfeida fra app-rækken (kræver Android App Support / Alien Dalvik)."
