@@ -60,8 +60,10 @@ Manuelt alternativ:
 devel-su pkcon install-local harbour-malmfeida-<version>-1.aarch64.rpm
 ```
 
-Ved install installeres Mindustry-APK'en i Android App Support (via `apkd`), og spillet får sit
-eget ikon i app-rækken.
+Ved første start af Málmfeida-ikonet installeres Mindustry-APK'en i Android App Support
+(Alien Dalvik) via `apkd-install`, hvorefter spillet startes via `apkd-launcher`.
+**Krav:** Android App Support installeret fra Jolla Store (på Jolla Phone 2026 med
+Sailfish OS 5.x er det Android 13) og Jolla-licensen aktiveret.
 
 ## Udgivelser
 

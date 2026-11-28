@@ -26,10 +26,19 @@ Android-APK i en RPM i stedet for at lave en native port.
    source service (`download_url`) – se åbne punkter.
 2. Ved build installeres APK'en i `/usr/share/harbour-malmfeida/Mindustry.apk`, sammen med
    desktop-fil, ikon og launcher (`/usr/bin/harbour-malmfeida`).
-3. `%post` i spec'en installerer/opdaterer APK'en i Alien Dalvik via
-   `pkcon install-local` (forsinket, så PackageKit-låsen ikke hænger) → `apkd`.
-4. Launcheren starter spillet via `apkd-launcher` (Android-apps får en
-   `apkd_launcher_<pakke>.desktop` i `/usr/share/applications`).
+3. Der er ingen auto-install i `%post`: `pkcon install-local` på en APK går IKKE til apkd
+   (verificeret – det fejler stille). I stedet installerer launcheren APK'en ved første kørsel
+   via `apkd-install <apk>` (køres som defaultuser, hvilket er den korrekte kontekst for apkd).
+4. Launcheren finder Android-appens desktop-fil via `X-apkd-packageName=io.anuke.mindustry`
+   i `/usr/share/applications/*.desktop` og kører dens `Exec=`-linje. apkd-launcher-syntaks
+   (verificeret fra rigtige .desktop-filer på SFOS):
+   `apkd-launcher "/data/app/<pkg>-<n>.apk" <pkg>/<activity>` —
+   for Mindustry: `io.anuke.mindustry/mindustry.android.AndroidLauncher`
+   (fra `android/AndroidManifest.xml` i upstream). Fallback i launcheren bruger denne form.
+5. Krav på enheden: Android App Support (Alien Dalvik) installeret fra Jolla Store +
+   Jolla-licens aktiveret. Uden det findes `apkd-install`/`apkd-launcher` ikke, og spillet
+   kan ikke starte. På Jolla Phone 2026 (SFOS 5.2.x) er App Support = Android 13
+   (siden Sailfish 5.0.0.76). Tjek: `rpm -qa | grep -i alien`, `command -v apkd-install`.
 
 ## Kilder til APK
 
@@ -67,8 +76,10 @@ app-data via Android App Supports indstillinger eller filhåndtering.
 
 ## Åbne punkter (valideres på enhed)
 
-- Præcis `apkd-launcher`-kald (desktop-fil vs. pakkenavn) på aktuel Sailfish-version.
-- Bekræft at `pkcon install-local <apk>` installerer via apkd på mål-versionen.
+- `apkd-install` fra launcher som defaultuser: installerer den uden GUI-bekræftelse, og hvor
+  lang tid tager det før desktop-filen dukker op (launcher venter op til 20 s).
+- Log ved start: `devel-su journalctl -u apkd* --no-pager` hvis spillet går ned lige efter start.
+- Hvis BE-buildet (28069) driller, skift til F-Droid-release `io.anuke.mindustry_1116.apk`.
 - Ikonstørrelser ud over 86x86 (hicolor) ved behov.
 - Distribution: OpenRepos vs. SailfishOS:Chum (OBS). Navnet følger `harbour-`-konventionen,
   men pakken er tiltænkt community-repositories.
