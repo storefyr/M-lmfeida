@@ -1,34 +1,39 @@
-%define android_build 28069
+%define mindustry_build 28069
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        2%{?dist}
-Summary:        Málmfeida - Mindustry til Sailfish OS
+Release:        3%{?dist}
+Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
 License:        GPL-3.0-only
 URL:            https://github.com/storefyr/M-lmfeida
-Source0:        Mindustry-BE-Android-%{android_build}.apk
-Source1:        harbour-malmfeida.desktop
-Source2:        harbour-malmfeida.sh
-Source3:        harbour-malmfeida.png
+Source0:        Mindustry-BE-Desktop-%{mindustry_build}.jar
+Source1:        openjdk17-jre-aarch64.tar.gz
+Source2:        harbour-malmfeida.desktop
+Source3:        harbour-malmfeida.sh
+Source4:        harbour-malmfeida.png
 
 %description
 Málmfeida er en afgrening af Mindustry (https://github.com/Anuken/Mindustry) til Sailfish OS.
-Pakken indeholder den officielle Android-udgave af spillet. Ved første start installeres
-APK'en i Android App Support (Alien Dalvik) via apkd-install, og spillet startes via
-apkd-launcher. Kræver Sailfish OS med Android App Support.
+Pakken kører spillets desktop-JAR nativt på en bundtet OpenJDK 17 JRE (aarch64) via det
+bundledede SDL3/Wayland/EGL (libhybris) – helt uden Android App Support (Alien Dalvik) og uden
+noget fra Google.
+
+Spillet gemmer data i ~/.local/share/malmfeida (MINDUSTRY_DATA_DIR).
 
 %prep
 
 %build
 
 %install
-install -D -m 0644 %{SOURCE0} %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.apk
-install -D -m 0644 %{SOURCE1} %{buildroot}%{_datadir}/applications/harbour-malmfeida.desktop
-install -D -m 0755 %{SOURCE2} %{buildroot}%{_bindir}/harbour-malmfeida
-install -D -m 0644 %{SOURCE3} %{buildroot}%{_datadir}/icons/hicolor/86x86/apps/harbour-malmfeida.png
+install -D -m 0644 %{SOURCE0} %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar
+mkdir -p %{buildroot}%{_datadir}/harbour-malmfeida/jre
+tar -xzf %{SOURCE1} -C %{buildroot}%{_datadir}/harbour-malmfeida/jre --strip-components=1
+install -D -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/harbour-malmfeida.desktop
+install -D -m 0755 %{SOURCE3} %{buildroot}%{_bindir}/harbour-malmfeida
+install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/icons/hicolor/86x86/apps/harbour-malmfeida.png
 
 %files
-%{_datadir}/harbour-malmfeida/Mindustry.apk
+%{_datadir}/harbour-malmfeida/
 %{_datadir}/applications/harbour-malmfeida.desktop
 %{_bindir}/harbour-malmfeida
 %{_datadir}/icons/hicolor/86x86/apps/harbour-malmfeida.png

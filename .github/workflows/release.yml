@@ -13,7 +13,7 @@ on:
 
 env:
   SFOS_VERSION: '5.0.0.43'
-  APK_BUILD: '28069'
+  MINDUSTRY_BUILD: '28069'
 
 jobs:
   build-rpm:
@@ -38,8 +38,8 @@ jobs:
         run: |
           sed -i "s/^Version: .*/Version: ${{ steps.ver.outputs.version }}/" rpm/harbour-malmfeida.spec
 
-      - name: Hent Mindustry-APK ned i rpm/
-        run: ./scripts/fetch-apk.sh ${{ env.APK_BUILD }} rpm/Mindustry-BE-Android-${{ env.APK_BUILD }}.apk
+      - name: Hent Mindustry desktop-JAR + OpenJDK 17 JRE ned i rpm/
+        run: ./scripts/fetch-runtime.sh ${{ env.MINDUSTRY_BUILD }} rpm
 
       - name: Build RPM with Sailfish SDK
         run: |

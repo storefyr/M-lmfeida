@@ -1,87 +1,61 @@
-# Porting-noter – Málmfeida (Mindustry til Sailfish OS)
+# Porting-noter – Málmfeida (Mindustry nativt på Sailfish OS, uden Alien Dalvik)
 
 ## Målmiljø
 
-Jolla Phone 2026 (eneste enhed): MediaTek Dimensity 7100 → **aarch64**, Sailfish OS 5.x
-(apparatet leveres med 5.2.11; Android App Support = Android 13 siden Sailfish 5.0.0.76).
-Derfor bygges der kun for aarch64. APK'en `Mindustry-BE-Android-28069.apk` (69,8 MB) er
-verificeret til at indeholde `lib/arm64-v8a` (plus armeabi-v7a, x86, x86_64).
+Jolla Phone 2026 (eneste enhed): MediaTek Dimensity 7100 → **aarch64**, Sailfish OS 5.2.x,
+ren **Wayland** (Lipstick) uden X11/XWayland, EGL/GLES via **libhybris**. Ingen Android App
+Support bruges – og det behøves ikke.
 
-CI følger samme mønster som `storefyr/Sko-a`: `coderus/sailfishos-platform-sdk-aarch64:5.0.0.43`
-med `mb2 -t SailfishOS-5.0.0.43-aarch64 build`.
+## Valgt tilgang: nativ JRE + desktop-JAR
 
-## Valgt tilgang
+Mindustry er Java (arc/libGDX-lignende). Desktop-bygget bruger **arc.backend.sdl** med
+LWJGL-SDL-binding, og den officielle fat-JAR er selvforsynende:
 
-Mindustry er skrevet i Java/libGDX og findes ikke som native Sailfish-app. På Sailfish OS køres
-Android-apps via **Android App Support (Alien Dalvik)**, hvor `apkd`-tjenesten håndterer
-installation, opdatering og afvikling af APK-pakker. Derfor pakker Málmfeida den officielle
-Android-APK i en RPM i stedet for at lave en native port.
+- Verificeret i `Mindustry-BE-Desktop-28069.jar` (88 MB, 7511 entries): `Main-Class:
+  mindustry.desktop.DesktopLauncher`, alle assets ved jar-roden (icons/maps/music/bundles/...),
+  natives inkl. `libarcarm64.so` og `META-INF/linux/arm64/org/lwjgl/sdl/libSDL3.so`.
+- Kørsel: `java -jar Mindustry.jar` med **Java 17** (upstream `targetCompatibility = 17`).
+- SDL3/Wayland/EGL: SFOS' basis har libwayland-client + libEGL/libGLES via libhybris
+  (bekræftet af RetroArch på SFOS: `libSDL2-2.0.so.0` + `/usr/lib/libhybris/eglplatform_wayland.so`).
+  SDL3-biblioteket ligger i JAR'en, så ingen system-SDL2 nødvendig.
 
-## Flyde
+Pakken (`rpm/harbour-malmfeida.spec`) bundleder därfor:
 
-1. `rpm/harbour-malmfeida.spec` bruger APK'en fra `Anuken/MindustryBuilds`
-   (`Mindustry-BE-Android-<build>.apk`) som lokal `Source0` i `rpm/` – ingen binær fil i git
-   (`*.apk` er gitignored). sb2/mb2 har ingen netadgang under bygningen, så APK'en hentes først
-   med `scripts/fetch-apk.sh` (CI gør det samme). Til OBS/Chum skal der i stedet bruges en
-   source service (`download_url`) – se åbne punkter.
-2. Ved build installeres APK'en i `/usr/share/harbour-malmfeida/Mindustry.apk`, sammen med
-   desktop-fil, ikon og launcher (`/usr/bin/harbour-malmfeida`).
-3. Der er ingen auto-install i `%post`: `pkcon install-local` på en APK går IKKE til apkd
-   (verificeret – det fejler stille). I stedet installerer launcheren APK'en ved første kørsel
-   via `apkd-install <apk>` (køres som defaultuser, hvilket er den korrekte kontekst for apkd).
-4. Launcheren finder Android-appens desktop-fil via `X-apkd-packageName=io.anuke.mindustry`
-   i `/usr/share/applications/*.desktop` og kører dens `Exec=`-linje. apkd-launcher-syntaks
-   (verificeret fra rigtige .desktop-filer på SFOS):
-   `apkd-launcher "/data/app/<pkg>-<n>.apk" <pkg>/<activity>` —
-   for Mindustry: `io.anuke.mindustry/mindustry.android.AndroidLauncher`
-   (fra `android/AndroidManifest.xml` i upstream). Fallback i launcheren bruger denne form.
-5. Krav på enheden: Android App Support (Alien Dalvik) installeret fra Jolla Store +
-   Jolla-licens aktiveret. Uden det findes `apkd-install`/`apkd-launcher` ikke, og spillet
-   kan ikke starte. På Jolla Phone 2026 (SFOS 5.2.x) er App Support = Android 13
-   (siden Sailfish 5.0.0.76). Tjek: `rpm -qa | grep -i alien`, `command -v apkd-install`.
+- `Mindustry-BE-Desktop-<build>.jar` → `/usr/share/harbour-malmfeida/Mindustry.jar`
+- OpenJDK 17 JRE aarch64 (Temurin, `api.adoptium.net`) → `/usr/share/harbour-malmfeida/jre/`
+- launcher `/usr/bin/harbour-malmfeida`:
+  `MINDUSTRY_DATA_DIR=~/.local/share/malmfeida`, `SDL_VIDEODRIVER=wayland`,
+  `exec jre/bin/java -jar Mindustry.jar`
 
-## Kilder til APK
+## Google-frihed
 
-- Primær: <https://github.com/Anuken/MindustryBuilds/releases> – officielle builds pr. commit
-  (f.eks. build `28069` → `Mindustry-BE-Android-28069.apk`). Se `scripts/fetch-apk.sh`.
-- Alternativ: F-Droid-pakken `io.anuke.mindustry`
-  (`https://f-droid.org/repo/io.anuke.mindustry_<versionCode>.apk`).
-- Upstream-kildekode: <https://github.com/Anuken/Mindustry> (tags som `v160.8`).
+APK'en (fra tidligere tilgang) og desktop-JAR'en er verificeret fri for `com.google.android.gms`,
+play_games, firebase og ads i dex/manifest/assets. Ingen Play Store/microG/App Support
+nødvendig. Upstream er GPLv3 uden reklamer.
 
-Versionssynkronisering: spec'ens `Version` følger upstream-tag (`v160.8`), mens
-`%define android_build` følger build-nummeret i MindustryBuilds. Begge skal opdateres ved
-ny udgivelse – se også `scripts/fetch-apk.sh`.
+## Tidligere tilgang (droppet)
 
-## Data og gemte spil
+APK via Alien Dalvik (`apkd-install`/`apkd-launcher`) blev droppet på brugerens ønske.
+Husk fra den tilgang: `pkcon install-local <apk>` går ikke til apkd; `apkd-launcher` syntaks er
+`apkd-launcher "/data/app/<pkg>-<n>.apk" <pkg>/<activity>`.
 
-Mindustry gemmer kort, schematics og saves i Android-appens data-mappe under Alien Dalvik
-(under `/opt/alien/...`). De følger ikke med i RPM-backup af Sailfish – tag backup af
-app-data via Android App Supports indstillinger eller filhåndtering.
+## Build og udgivelse
 
-## Installation/opdatering på enheden
-
-- `scripts/install.sh` kører på telefonen: henter `releases/latest` fra GitHub API, finder
-  `browser_download_url` for `*aarch64.rpm`, downloader til `/tmp` og kører
-  `devel-su pkcon install-local -y --allow-untrusted <rpm>` (pkcon `-y` = `--noninteractive`;
-  `install-local` opgraderer ved nyere version, så samme kommando bruges til update).
-  Scriptet skal køres direkte i terminalen (`sh /tmp/...sh`), IKKE via `curl | sh`: devel-su/PAM
-  kan ikke spørge om kodeord uden tty og fejler ellers med "Auth failed: Authentication token
-  manipulation error". Scriptet advarer hvis stdin ikke er en tty, og ved fejl tjekkes at
-  Developer mode + kodeord er sat (Indstillinger -> Udviklerværktøjer). pkcon exit 5 = allerede
-  nyeste version.
-- Udgivelse: push tag `v*` → `release.yml` bygger RPM (aarch64) og laver GitHub-release via
-  `softprops/action-gh-release@v2` (samme mønster som `storefyr/Sko-a`).
-- Bemærk: GitHub API uden token har rate limit (60 req/time/IP) – upraktisk ved hånd, fint til
-  dette formål.
+- sb2/mb2 har ingen netadgang → `scripts/fetch-runtime.sh <build> rpm` henter JAR + JRE før build
+  (også i CI). `rpm/*.jar`/`rpm/*.tar.gz` er gitignored.
+- CI følger mønsteret fra `storefyr/Sko-a`: `coderus/sailfishos-platform-sdk-aarch64:5.0.0.43`
+  + `mb2 -t SailfishOS-5.0.0.43-aarch64 build`.
+- Release: push tag `v*` → `release.yml` bygger RPM og laver GitHub-release
+  (`softprops/action-gh-release@v2`). `scripts/install.sh` henter seneste release og vælger
+  højeste versionsnummer blandt `*aarch64.rpm`-assets (`sort -V`).
 
 ## Åbne punkter (valideres på enhed)
 
-- `apkd-install` fra launcher som defaultuser: installerer den uden GUI-bekræftelse, og hvor
-  lang tid tager det før desktop-filen dukker op (launcher venter op til 20 s).
-- Log ved start: `devel-su journalctl -u apkd* --no-pager` hvis spillet går ned lige efter start.
-- Hvis BE-buildet (28069) driller, skift til F-Droid-release `io.anuke.mindustry_1116.apk`.
-- Ikonstørrelser ud over 86x86 (hicolor) ved behov.
-- Distribution: OpenRepos vs. SailfishOS:Chum (OBS). Navnet følger `harbour-`-konventionen,
-  men pakken er tiltænkt community-repositories.
-- armv7hl/i486: ikke målrettet (kun Jolla Phone 2026 / aarch64); APK'en er universal, så det kan
-  tilføjes senere hvis ønsket.
+- Første kørsel af `java -jar` under sailjail: tjek at Wayland/EGL-tilladelser er OK
+  (native apps får normalt adgang). Hvis SDL ikke kan oprette vindue: prøv
+  `SDL_VIDEODRIVER=wayland` eksplicit (sættes allerede af launcher) og tjek
+  `journalctl --user` / `~/.local/share/malmfeida` for logs.
+- Ydelse på Dimensity 7100: Mindustry er let; forvent fin körsel. Hvis ikke, overvej
+  `-Xmx1g` i launcher.
+- Opdatering af upstream: bumpe `mindustry_build` i spec + `MINDUSTRY_BUILD` i workflows;
+  `Version:` følger upstream-tag (v160.8).
