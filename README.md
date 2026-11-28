@@ -9,7 +9,7 @@ OpenRepos/Chum eller med `pkcon install-local`.
 
 ## Repository-struktur
 
-- `rpm/` – Sailfish OS-pakning (`.spec`, `.yaml`, desktop-fil, launcher-script, ikon)
+- `rpm/` – Sailfish OS-pakning (`.spec`, desktop-fil, launcher-script, ikon)
 - `scripts/fetch-apk.sh` – henter nyeste officielle Mindustry Android-APK fra `Anuken/MindustryBuilds`
 - `docs/porting-notes.md` – tekniske noter om porten og åbne punkter
 - `.github/workflows/build-rpm.yml` – CI, der bygger RPM-pakker for Sailfish OS

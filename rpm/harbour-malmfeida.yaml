@@ -1,9 +1,0 @@
-Name: harbour-malmfeida
-Summary: Málmfeida - Mindustry til Sailfish OS
-Version: 160.8
-Release: 1
-Group: Applications/Games
-License: GPL-3.0-only
-URL: https://github.com/storefyr/M-lmfeida
-Sources:
-  - 'git+https://github.com/storefyr/M-lmfeida.git#main'
