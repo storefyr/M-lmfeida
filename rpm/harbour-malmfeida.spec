@@ -6,7 +6,7 @@ Release:        1%{?dist}
 Summary:        Málmfeida - Mindustry til Sailfish OS
 License:        GPL-3.0-only
 URL:            https://github.com/storefyr/M-lmfeida
-Source0:        https://github.com/Anuken/MindustryBuilds/releases/download/%{android_build}/Mindustry-BE-Android-%{android_build}.apk
+Source0:        Mindustry-BE-Android-%{android_build}.apk
 Source1:        harbour-malmfeida.desktop
 Source2:        harbour-malmfeida.sh
 Source3:        harbour-malmfeida.png

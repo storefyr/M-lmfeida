@@ -14,28 +14,31 @@ OpenRepos/Chum eller med `pkcon install-local`.
 - `docs/porting-notes.md` – tekniske noter om porten og åbne punkter
 - `.github/workflows/build-rpm.yml` – CI, der bygger RPM-pakker for Sailfish OS
 
-## Krav på enheden
+## Målenhed
 
-- Sailfish OS med **Android App Support (Alien Dalvik)** installeret og Jolla-licensen aktiveret
-- armv7hl eller aarch64
+**Jolla Phone 2026** – aarch64 (MediaTek Dimensity 7100), Sailfish OS 5.x (Android App Support /
+Alien Dalvik med Android 13 siden 5.0.0.76). Kun aarch64 er nødvendig; APK'en indeholder
+`lib/arm64-v8a` (verificeret for build 28069). Krav: Android App Support installeret og
+Jolla-licensen aktiveret.
 
 ## Build lokalt
 
 ```sh
-# Kræver Sailfish SDK (sfdk/mb2)
+# Kræver Sailfish SDK (sfdk/mb2). sb2/mb2 har ingen netadgang, så APK'en hentes først:
+./scripts/fetch-apk.sh 28069 rpm/Mindustry-BE-Android-28069.apk
 sfdk config --push target SailfishOS-latest-aarch64
 sfdk build
 ```
 
-RPM'en lander i `RPMS/`. CI bygger tilsvarende via GitHub Actions
-(`.github/workflows/build-rpm.yml`).
+RPM'en lander i `RPMS/`. CI gør det samme via GitHub Actions
+(`.github/workflows/build-rpm.yml`, `coderus/sailfishos-platform-sdk-aarch64:5.0.0.43`,
+mål `SailfishOS-5.0.0.43-aarch64`).
 
-APK'en hentes automatisk under bygningen (se `Source0` i `rpm/harbour-malmfeida.spec`). Den kan
-også hentes manuelt:
+APK'en hentes med `scripts/fetch-apk.sh` (se `Source0` i `rpm/harbour-malmfeida.spec`):
 
 ```sh
-./scripts/fetch-apk.sh          # nyeste build fra Anuken/MindustryBuilds
-./scripts/fetch-apk.sh 28069    # specifikt build-nummer
+./scripts/fetch-apk.sh 28069 rpm/Mindustry-BE-Android-28069.apk   # specifikt build-nummer
+./scripts/fetch-apk.sh                                             # nyeste build fra Anuken/MindustryBuilds
 ```
 
 ## Installation på enheden

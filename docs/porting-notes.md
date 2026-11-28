@@ -1,5 +1,15 @@
 # Porting-noter – Málmfeida (Mindustry til Sailfish OS)
 
+## Målmiljø
+
+Jolla Phone 2026 (eneste enhed): MediaTek Dimensity 7100 → **aarch64**, Sailfish OS 5.x
+(apparatet leveres med 5.2.11; Android App Support = Android 13 siden Sailfish 5.0.0.76).
+Derfor bygges der kun for aarch64. APK'en `Mindustry-BE-Android-28069.apk` (69,8 MB) er
+verificeret til at indeholde `lib/arm64-v8a` (plus armeabi-v7a, x86, x86_64).
+
+CI følger samme mønster som `storefyr/Sko-a`: `coderus/sailfishos-platform-sdk-aarch64:5.0.0.43`
+med `mb2 -t SailfishOS-5.0.0.43-aarch64 build`.
+
 ## Valgt tilgang
 
 Mindustry er skrevet i Java/libGDX og findes ikke som native Sailfish-app. På Sailfish OS køres
@@ -9,8 +19,11 @@ Android-APK i en RPM i stedet for at lave en native port.
 
 ## Flyde
 
-1. `rpm/harbour-malmfeida.spec` henter APK'en fra `Anuken/MindustryBuilds` (release-assets,
-   `Mindustry-BE-Android-<build>.apk`) via `Source0` – ingen binær fil i git.
+1. `rpm/harbour-malmfeida.spec` bruger APK'en fra `Anuken/MindustryBuilds`
+   (`Mindustry-BE-Android-<build>.apk`) som lokal `Source0` i `rpm/` – ingen binær fil i git
+   (`*.apk` er gitignored). sb2/mb2 har ingen netadgang under bygningen, så APK'en hentes først
+   med `scripts/fetch-apk.sh` (CI gør det samme). Til OBS/Chum skal der i stedet bruges en
+   source service (`download_url`) – se åbne punkter.
 2. Ved build installeres APK'en i `/usr/share/harbour-malmfeida/Mindustry.apk`, sammen med
    desktop-fil, ikon og launcher (`/usr/bin/harbour-malmfeida`).
 3. `%post` i spec'en installerer/opdaterer APK'en i Alien Dalvik via
@@ -43,4 +56,5 @@ app-data via Android App Supports indstillinger eller filhåndtering.
 - Ikonstørrelser ud over 86x86 (hicolor) ved behov.
 - Distribution: OpenRepos vs. SailfishOS:Chum (OBS). Navnet følger `harbour-`-konventionen,
   men pakken er tiltænkt community-repositories.
-- armv7hl vs. aarch64: APK'en er universal; CI bygger aarch64.
+- armv7hl/i486: ikke målrettet (kun Jolla Phone 2026 / aarch64); APK'en er universal, så det kan
+  tilføjes senere hvis ønsket.

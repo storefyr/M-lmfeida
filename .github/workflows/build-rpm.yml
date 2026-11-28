@@ -6,18 +6,37 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  SFOS_VERSION: '5.0.0.43'
+  APK_BUILD: '28069'
+
 jobs:
-  build:
+  build-rpm-aarch64:
+    name: Build RPM (aarch64 - Jolla Phone 2026)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build Sailfish OS RPM
-        uses: coderus/github-sfos-build@master
-        with:
-          release: '4.6.0.13'
-          arch: aarch64
-      - name: Upload RPMs
+
+      - name: Hent Mindustry-APK ned i rpm/
+        run: ./scripts/fetch-apk.sh ${{ env.APK_BUILD }} rpm/Mindustry-BE-Android-${{ env.APK_BUILD }}.apk
+
+      - name: Build RPM with Sailfish SDK
+        run: |
+          sudo chmod -R a+w .
+          docker run --rm --privileged \
+            -v "$(pwd):/home/mersdk/project" \
+            -w /home/mersdk/project \
+            "coderus/sailfishos-platform-sdk-aarch64:${{ env.SFOS_VERSION }}" \
+            /bin/bash -c "
+              set -ex
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 build
+              mkdir -p /home/mersdk/project/RPMS
+              cp -v RPMS/*.rpm /home/mersdk/project/RPMS/ || true
+            "
+
+      - name: Upload RPM artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rpms
-          path: RPMS
+          name: harbour-malmfeida-aarch64
+          path: RPMS/*.rpm
+          retention-days: 30
