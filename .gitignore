@@ -1,0 +1,7 @@
+RPMS/
+SRPMS/
+BUILD/
+BUILDROOT/
+.mb2/
+*.rpm
+*.apk
