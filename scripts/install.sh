@@ -30,7 +30,7 @@ if ! JSON=$(fetch "$API"); then
     echo "Fejl: kunne ikke hente release-info – findes der et GitHub-release endnu?" >&2
     exit 1
 fi
-URL=$(printf '%s\n' "$JSON" | grep -oE '"browser_download_url": *"[^"]*aarch64\.rpm"' | head -n 1 | sed -E 's/^.*"([^"]*)"$/\1/')
+URL=$(printf '%s\n' "$JSON" | grep -oE '"browser_download_url": *"[^"]*aarch64\.rpm"' | sed -E 's/^.*"([^"]*)"$/\1/' | sort -V | tail -n 1)
 
 if [ -z "$URL" ]; then
     echo "Fejl: kunne ikke finde en aarch64-RPM i seneste release" >&2
