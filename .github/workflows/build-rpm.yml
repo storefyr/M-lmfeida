@@ -12,11 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Sailfish OS RPM
-        uses: R1tschY/sailfish-build-rpm@v1
+        uses: coderus/github-sfos-build@master
         with:
-          arch: aarch64
           release: '4.6.0.13'
-          check: false
+          arch: aarch64
       - name: Upload RPMs
         uses: actions/upload-artifact@v4
         with:
