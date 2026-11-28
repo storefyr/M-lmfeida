@@ -49,6 +49,14 @@ Husk fra den tilgang: `pkcon install-local <apk>` går ikke til apkd; `apkd-laun
   (`softprops/action-gh-release@v2`). `scripts/install.sh` henter seneste release og vælger
   højeste versionsnummer blandt `*aarch64.rpm`-assets (`sort -V`).
 
+## Kendt problem løst: libX11-krav fra bundtet JRE
+
+Den bundtede Temurin-JRE indeholder X11-linkede biblioteker (`libawt_xawt.so`, `libjawt.so`),
+som fik RPM's automatiske afhængighedsgenerering til at kræve `libX11.so.6()(64bit)` — som ikke
+findes på SFOS (ren Wayland) og fik installationen til at fejle (exit 7). Løst med
+`AutoReqProv: no` i spec'en (pakken er selvforsynende; AWT kører headless uden DISPLAY, så
+X11-bibliotekerne bruges ikke alligevel).
+
 ## Åbne punkter (valideres på enhed)
 
 - Første kørsel af `java -jar` under sailjail: tjek at Wayland/EGL-tilladelser er OK
