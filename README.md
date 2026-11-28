@@ -41,14 +41,32 @@ APK'en hentes med `scripts/fetch-apk.sh` (se `Source0` i `rpm/harbour-malmfeida.
 ./scripts/fetch-apk.sh                                             # nyeste build fra Anuken/MindustryBuilds
 ```
 
-## Installation på enheden
+## Installation og opdatering på enheden
+
+Én kommando på Jolla Phone (henter seneste release-RPM og installerer/opdaterer via `pkcon`;
+spørger kun om devel-su-adgangskoden):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/main/scripts/install.sh | sh
+```
+
+Scriptet ligger i `scripts/install.sh` og virker både ved første installation og ved opdatering
+(`pkcon install-local` opgraderer, hvis den nye RPM har højere version).
+
+Manuelt alternativ:
 
 ```sh
 devel-su pkcon install-local harbour-malmfeida-<version>-1.aarch64.rpm
 ```
 
 Ved install installeres Mindustry-APK'en i Android App Support (via `apkd`), og spillet får sit
- eget ikon i app-rækken. Alternativt kan APK'en installeres ved at trykke på den i en filhåndtering.
+eget ikon i app-rækken.
+
+## Udgivelser
+
+Et GitHub-release med RPM bygges automatisk af `.github/workflows/release.yml`, når der pushes
+et tag `v*` (f.eks. `git tag v160.8 && git push origin v160.8`). `scripts/install.sh` henter
+altid seneste release.
 
 ## Licens
 

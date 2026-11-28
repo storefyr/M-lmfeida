@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (f.eks. 160.8)'
+        required: true
+        default: '160.8'
+
+env:
+  SFOS_VERSION: '5.0.0.43'
+  APK_BUILD: '28069'
+
+jobs:
+  build-rpm:
+    name: Build RPM (aarch64 - Jolla Phone 2026)
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versionsnummer
+        id: ver
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            V="${{ github.ref_name }}"
+            echo "version=${V#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sæt Version i spec
+        run: |
+          sed -i "s/^Version: .*/Version: ${{ steps.ver.outputs.version }}/" rpm/harbour-malmfeida.spec
+
+      - name: Hent Mindustry-APK ned i rpm/
+        run: ./scripts/fetch-apk.sh ${{ env.APK_BUILD }} rpm/Mindustry-BE-Android-${{ env.APK_BUILD }}.apk
+
+      - name: Build RPM with Sailfish SDK
+        run: |
+          sudo chmod -R a+w .
+          docker run --rm --privileged \
+            -v "$(pwd):/home/mersdk/project" \
+            -w /home/mersdk/project \
+            "coderus/sailfishos-platform-sdk-aarch64:${{ env.SFOS_VERSION }}" \
+            /bin/bash -c "
+              set -ex
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 build
+              mkdir -p /home/mersdk/project/RPMS
+              cp -v RPMS/*.rpm /home/mersdk/project/RPMS/ || true
+            "
+
+      - name: Upload RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-aarch64
+          path: RPMS/*.rpm
+          retention-days: 90
+
+  create-github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: build-rpm
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download RPM
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: rpm-aarch64
+          merge-multiple: true
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.build-rpm.outputs.version }}
+          name: Málmfeida v${{ needs.build-rpm.outputs.version }}
+          body: |
+            Málmfeida – Mindustry til Sailfish OS (Jolla Phone 2026, aarch64, Sailfish OS 5.x).
+
+            Installation/opdatering direkte på enheden:
+            ```
+            curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/main/scripts/install.sh | sh
+            ```
+          files: dist/*.rpm
+          draft: false
+          prerelease: false

@@ -49,6 +49,17 @@ Mindustry gemmer kort, schematics og saves i Android-appens data-mappe under Ali
 (under `/opt/alien/...`). De følger ikke med i RPM-backup af Sailfish – tag backup af
 app-data via Android App Supports indstillinger eller filhåndtering.
 
+## Installation/opdatering på enheden
+
+- `scripts/install.sh` kører på telefonen: henter `releases/latest` fra GitHub API, finder
+  `browser_download_url` for `*aarch64.rpm`, downloader til `/tmp` og kører
+  `devel-su pkcon install-local -y --allow-untrusted <rpm>` (pkcon `-y` = `--noninteractive`;
+  `install-local` opgraderer ved nyere version, så samme kommando bruges til update).
+- Udgivelse: push tag `v*` → `release.yml` bygger RPM (aarch64) og laver GitHub-release via
+  `softprops/action-gh-release@v2` (samme mønster som `storefyr/Sko-a`).
+- Bemærk: GitHub API uden token har rate limit (60 req/time/IP) – upraktisk ved hånd, fint til
+  dette formål.
+
 ## Åbne punkter (valideres på enhed)
 
 - Præcis `apkd-launcher`-kald (desktop-fil vs. pakkenavn) på aktuel Sailfish-version.
