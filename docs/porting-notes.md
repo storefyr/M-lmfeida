@@ -329,3 +329,25 @@ Sailfish-targetets repos. python3 findes allerede i SDK-imaget (mb2 kører på
 det), så deklarationen er fjernet igen og %build falder tilbage til `python`
 hvis `python3` ikke findes. Release-nummeret beholdes (19), så venteløkken på
 enheden rammer samme asset-navn.
+
+
+## Release 20: ship liblwjgl_opengles.so (linux-arm64) selv
+
+Release 19 resultat: GLES-patchen virkede - fejlen flyttede sig til
+org.lwjgl.opengles.GLES.<clinit> (GLES.java:61): "[LWJGL] Failed to load a
+library". Rodaarsag: Mindustry-BE-Desktop-28069.jar bundler
+linux/arm64/org/lwjgl/liblwjgl.so, liblwjgl_opengl.so, libSDL3.so og
+libjemalloc.so - men IKKE liblwjgl_opengles.so (kun dens .sha1; desktop-build
+bruger aldrig GLES). LWJGL's SharedLibraryLoader kan derfor ikke finde den.
+
+Fix: scripts/fetch-runtime.sh henter
+lwjgl-opengles-3.4.3-natives-linux-arm64.jar fra Maven Central (sha1-verificeret,
+matcher jar'ens LWJGL 3.4.3-snapshot -> 3.4.3 release), pakker
+linux/arm64/org/lwjgl/opengles/liblwjgl_opengles.so ud, og RPM'en installerer den
+i /usr/share/harbour-malmfeida/natives/. Launcheren saetter
+-Dorg.lwjgl.librarypath=$DIR/natives, saa LWJGL finder den foer java.library.path.
+(Verificeret lokalt: aarch64 ELF, JNI-exports Java_org_lwjgl_opengles_*, ingen
+DT_NEEDED - resolves mod liblwjgl.so som allerede er loadet globalt.)
+
+Efter dette forventer vi at GLES.createCapabilities() koerer, caps bygges via
+EGL-shimmen, og spillet gaar videre til shaders.

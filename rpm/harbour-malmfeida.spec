@@ -2,7 +2,7 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        19%{?dist}
+Release:        20%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
@@ -15,6 +15,7 @@ Source3:        harbour-malmfeida.sh
 Source4:        harbour-malmfeida.png
 Source5:        eglshim.c
 Source6:        patch-jar.py
+Source7:        liblwjgl_opengles.so
 
 %description
 Málmfeida er en afgrening af Mindustry (https://github.com/Anuken/Mindustry) til Sailfish OS.
@@ -44,6 +45,8 @@ install -D -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/harbour-malmf
 install -D -m 0755 %{SOURCE3} %{buildroot}%{_bindir}/harbour-malmfeida
 install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/icons/hicolor/86x86/apps/harbour-malmfeida.png
 install -D -m 0755 eglshim.so %{buildroot}%{_datadir}/harbour-malmfeida/libeglshim.so
+# LWJGL GLES native (mangler i Mindustry desktop-jar); launcher peger på den via -Dorg.lwjgl.librarypath
+install -D -m 0755 %{SOURCE7} %{buildroot}%{_datadir}/harbour-malmfeida/natives/liblwjgl_opengles.so
 
 %files
 %{_datadir}/harbour-malmfeida/

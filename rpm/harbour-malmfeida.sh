@@ -24,6 +24,6 @@ LOG="$MINDUSTRY_DATA_DIR/launch.log"
     echo "=== $(date) ==="
     echo "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-} XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-} DISPLAY=${DISPLAY:-} EGL_PLATFORM=${EGL_PLATFORM:-}"
     "$DIR/jre/bin/java" -version 2>&1
-    "$DIR/jre/bin/java" -Djava.awt.headless=true -jar "$DIR/Mindustry.jar" "$@"
+    "$DIR/jre/bin/java" -Djava.awt.headless=true -Dorg.lwjgl.librarypath="$DIR/natives" -jar "$DIR/Mindustry.jar" "$@"
     echo "java exit=$?"
 } 2>&1 | tee -a "$LOG"

@@ -34,6 +34,12 @@ grep -E 'Failed to initialize OpenGL|Initialized SDL' "$RUN" 2>/dev/null | head 
 echo "== GL/LWJGL markører (GLES-patch aktiv? renderer?) =="
 grep -E 'OpenGL ES|GLES|GL30|No context is current|LWJGL|\[Core\]' "$RUN" 2>/dev/null | head -20
 
+echo "== LWJGL native load-fejl (fuld årsag) =="
+grep -B2 -A25 'Failed to load a library' "$RUN" 2>/dev/null | head -40
+
+echo "== natives i pakken =="
+ls -la /usr/share/harbour-malmfeida/natives 2>/dev/null || echo "mappen findes ikke"
+
 echo "== eglMakeCurrent-spor =="
 grep '\[eglshim\] eglMakeCurrent' "$RUN" 2>/dev/null | head -10
 
