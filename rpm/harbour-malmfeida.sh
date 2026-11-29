@@ -20,10 +20,30 @@ if [ -n "$GLESLIB" ]; then
 fi
 mkdir -p "$MINDUSTRY_DATA_DIR"
 LOG="$MINDUSTRY_DATA_DIR/launch.log"
+# Ingen core dumps i hjemmemappen (libhybris' wayland-EGL crasher ved nedlukning)
+ulimit -c 0 2>/dev/null
 {
     echo "=== $(date) ==="
     echo "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-} XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-} DISPLAY=${DISPLAY:-} EGL_PLATFORM=${EGL_PLATFORM:-}"
     "$DIR/jre/bin/java" -version 2>&1
-    "$DIR/jre/bin/java" -Djava.awt.headless=true -Dorg.lwjgl.librarypath="$DIR/natives" -jar "$DIR/Mindustry.jar" "$@"
-    echo "java exit=$?"
+    SETSID=$(command -v setsid 2>/dev/null || true)
+    if [ -n "$SETSID" ]; then
+        # java i egen session: SIGTERM/SIGINT/SIGHUP til launcheren rammer ikke
+        # java direkte; trap lukker den hårdt ned (kill -9), så JVM's exit-handlers
+        # (og dermed libhybris' ServerWaylandBuffer-dtor) aldrig kører.
+        "$SETSID" "$DIR/jre/bin/java" -Djava.awt.headless=true \
+            -Dorg.lwjgl.librarypath="$DIR/natives" \
+            -XX:ErrorFile="$MINDUSTRY_DATA_DIR/hs_err_pid%p.log" \
+            -jar "$DIR/Mindustry.jar" "$@" &
+        JPID=$!
+        trap 'kill -9 "$JPID" 2>/dev/null' TERM INT HUP
+        wait "$JPID"
+        echo "java exit=$?"
+    else
+        "$DIR/jre/bin/java" -Djava.awt.headless=true \
+            -Dorg.lwjgl.librarypath="$DIR/natives" \
+            -XX:ErrorFile="$MINDUSTRY_DATA_DIR/hs_err_pid%p.log" \
+            -jar "$DIR/Mindustry.jar" "$@"
+        echo "java exit=$?"
+    fi
 } 2>&1 | tee -a "$LOG"

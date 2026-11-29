@@ -375,3 +375,25 @@ Diagnose-script forbedret: pålidelig hs_err-registrering (markør-fil før kør
 crash-markører + sidste 20 linjer af run-log; on-device-check springer install over
 hvis ønsket version allerede er installeret. Scripts hentes friske fra branchen ved
 hver kørsel, så ingen ny release var nødvendig for dette.
+
+
+## Release 20 resultat: SPILLET KØRER! (GLES 3.2 / Mali-G610)
+
+Run-log: "[I] [Audio] Initialized SoLoud ... 44100hz", "[I] [GL] Version: GLES 3.2.0
+/ ARM / Mali-G610 MC2 / OpenGL ES 3.2 v1.r54p1-...", "Max texture size: 16383",
+"[I] [Mindustry] Version: 28069", "Total time to load: 6542ms", "Fetched 5 community
+servers" - og processen var STADIG I LIVE efter 30s uden fejl. Hele kæden virker:
+jar-patch (GLES-gren) + liblwjgl_opengles.so (natives/) + EGL-shim + libhybris/Mali.
+
+Kun resterende fejl: SIGSEGV ved NEDLUKNING - når processen får SIGTERM (f.eks.
+diagnose-scriptets kill efter 25s), kører JVM exit-handlers, libhybris kører
+eglp_unload_callback, og ServerWaylandBuffer::~ServerWaylandBuffer() i
+eglplatform_wayland.so crasher (hs_err + core dump i $HOME).
+
+## Release 21: launcher-hardening mod exit-crash
+
+- ulimit -c 0 (ingen core dumps i hjemmemappen)
+- java køres via setsid i egen session; trap på TERM/INT/HUP gør kill -9 på java,
+  så JVM's exit-handlers (og dermed libhybris-dtor'en) aldrig kører ved lukning
+- -XX:ErrorFile flytter hs_err ind i ~/.local/share/malmfeida/ (stadig rapporter ved
+  rigtige crash midt i kørslen, men ikke spam i $HOME ved hver lukning)
