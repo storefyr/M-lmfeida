@@ -40,6 +40,9 @@ grep -o 'eglGetProcAddress([^)]*)' "$RUN" 2>/dev/null | sort -u | head -15
 echo "== eglGetProcAddress der gav NULL =="
 grep -E '\[eglshim\] eglGetProcAddress\(.*\) -> \(nil\)' "$RUN" 2>/dev/null | sort -u | head -20
 
+echo "== vigtige gl-funktioner (resultat) =="
+grep -E '\[eglshim\] eglGetProcAddress\((glGetString|glGetIntegerv|glGetError|glViewport|glBindTexture|glGenTextures|glCreateShader|glGenFramebuffers|glClear)\)' "$RUN" 2>/dev/null | head -20
+
 echo "== java/LWJGL-stack ved fatal =="
 grep -B2 -A20 -E 'FATAL ERROR|GLEW|ArcRuntimeException|ExceptionInInitializer' "$RUN" 2>/dev/null | head -40
 

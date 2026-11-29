@@ -234,3 +234,18 @@ current — men om eglMakeCurrent virker, eller om gl*-funktioner løses til NUL
 - shim logger nu `eglMakeCurrent(d, draw, read, ctx) -> r (err=...)`.
 - diagnose.sh viser også: eglMakeCurrent-spor, eglGetProcAddress-kald der gav NULL, og
   java/LWJGL-stack ved FATAL ERROR.
+
+## Release 15 resultat: eglMakeCurrent OK, men LWJGL caps.glGetString == 0
+
+`eglMakeCurrent(...) -> 1 (err=0x3000)` — konteksten ER current. Fejlen er i
+`SdlGraphics.<init>` → `Gl.getString` → `SdlGLProvider.glGetString` → LWJGL `GL11C.glGetString`
+→ FATAL "No context is current or a function that is not available...", dvs. LWJGL fik
+`glGetString`-pointer NULL fra SDL_GL_GetProcAddress (hybris' eglGetProcAddress returnerer
+tilsyneladende ikke gl*-symboler her). arc backend-sdl3 kalder ellers
+`GL.create(SDLVideo::SDL_GL_GetProcAddress); GL.createCapabilities();` først.
+
+## Release 16
+
+- shim `eglGetProcAddress`: fallback for `gl*`-navne → dlsym direkte i
+  /usr/lib64/libGLESv2.so.2 (så caps aldrig får NULL for core GLES-funktioner).
+- diagnose.sh: viser resultatet for glGetString/glGetIntegerv/glGetError m.fl.

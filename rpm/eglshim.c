@@ -132,6 +132,19 @@ vp eglGetProcAddress(const char *name){
     static vp (*real_gpa)(const char *);
     if(!real_gpa && real_egl) real_gpa = (vp (*)(const char *))dlsym(real_egl, "eglGetProcAddress");
     vp r = real_gpa ? real_gpa(name) : NULL;
+    // fallback: gl*-funktioner direkte fra libGLESv2 (hybris' eglGetProcAddress returnerer
+    // tilsyneladende NULL for dem her, så LWJGL får caps.gl* == 0)
+    if(!r && name && name[0] == 'g' && name[1] == 'l'){
+        static vp gles;
+        static int gles_tried;
+        if(!gles_tried){
+            gles_tried = 1;
+            gles = dlopen("/usr/lib64/libGLESv2.so.2", RTLD_NOW | RTLD_LOCAL);
+            if(!gles) gles = dlopen("libGLESv2.so.2", RTLD_NOW | RTLD_LOCAL);
+            if(shim_dbg()) fprintf(stderr, "[eglshim] gles fallback lib = %p\n", gles);
+        }
+        if(gles) r = dlsym(gles, name);
+    }
     if(shim_dbg()) fprintf(stderr, "[eglshim] eglGetProcAddress(%s) -> %p\n", name ? name : "(null)", r);
     return r;
 }
