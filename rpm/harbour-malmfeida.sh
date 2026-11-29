@@ -6,6 +6,11 @@ export EGL_PLATFORM="${EGL_PLATFORM:-wayland}"
 export HYBRIS_EGLPLATFORM="${HYBRIS_EGLPLATFORM:-wayland}"
 export SDL_VIDEO_FORCE_EGL=1
 export MINDUSTRY_FORCE_WAYLAND=1
+export LD_PRELOAD="$DIR/libeglshim.so${LD_PRELOAD:+:$LD_PRELOAD}"
+GLESLIB=$(ls /usr/lib64/libGLESv2.so.2 /usr/lib/libGLESv2.so.2 2>/dev/null | head -n 1)
+if [ -n "$GLESLIB" ]; then
+    export SDL_OPENGL_LIBRARY="$GLESLIB"
+fi
 mkdir -p "$MINDUSTRY_DATA_DIR"
 LOG="$MINDUSTRY_DATA_DIR/launch.log"
 {
