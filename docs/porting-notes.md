@@ -78,6 +78,24 @@ Launcher sætter også `MINDUSTRY_FORCE_WAYLAND=1` (arc tvinger ellers x11-hint 
 `EGL_PLATFORM=wayland`, `HYBRIS_EGLPLATFORM=wayland`, `SDL_VIDEODRIVER=wayland`,
 `SDL_VIDEO_FORCE_EGL=1`.
 
+## Fejlfinding på enhed (fra Release 10)
+
+`scripts/diagnose.sh` samler det, der skal bruges ved startfejl (kør som defaultuser i terminalen):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/vibe/bootstrap-sailfish-4499d6/scripts/diagnose.sh -o /tmp/diagnose.sh && sh /tmp/diagnose.sh
+```
+
+Vigtigste spor:
+
+- `jre/bin/java -version` kører direkte? Hvis exec fejler med "Permission denied"/"Operation not
+  permitted" fra `/usr/share/...`, blokerer sailjail exec uden for tilladte stier – så skal JRE'en
+  (eller en wrapper) lægges et sted, sailjail tillader.
+- Virker `/usr/bin/harbour-malmfeida` fra terminalen, men ikke fra ikonet i app-rækken? Så er det
+  Lipstick/sailjail-tilladelser for app-rækken, ikke selve koden.
+- `~/.local/share/malmfeida/launch.log` + `/tmp/malmfeida-run.log` + seneste `~/hs_err_pid*.log`
+  viser præcis hvor SDL/EGL fejler (eglChooseConfig/eglCreateWindowSurface-crash etc.).
+
 ## Åbne punkter (valideres på enhed)
 
 - **Løst (Release 6):** `arc.backend.sdl ... Could not initialize OpenGL / GLES library` —

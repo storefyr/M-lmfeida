@@ -72,4 +72,5 @@ case "$rc" in
         exit "$rc"
         ;;
 esac
-echo "Færdig. Start Málmfeida fra app-rækken (kræver Android App Support / Alien Dalvik)."
+echo "Færdig. Start Málmfeida fra app-rækken – kører nativt, uden Android App Support (Alien Dalvik)."
+echo "Startlog: ~/.local/share/malmfeida/launch.log – ved problemer kør scripts/diagnose.sh."

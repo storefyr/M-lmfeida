@@ -85,10 +85,11 @@ jobs:
           name: Málmfeida v${{ needs.build-rpm.outputs.version }}
           body: |
             Málmfeida – Mindustry til Sailfish OS (Jolla Phone 2026, aarch64, Sailfish OS 5.x).
+            Kører nativt – ingen Android App Support (Alien Dalvik) og intet fra Google nødvendig.
 
-            Installation/opdatering direkte på enheden:
+            Installation/opdatering direkte på enheden (download først, så scriptet kører med terminalen på stdin):
             ```
-            curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/main/scripts/install.sh | sh
+            curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/${{ github.ref_name }}/scripts/install.sh -o /tmp/malmfeida-install.sh && sh /tmp/malmfeida-install.sh
             ```
           files: dist/*.rpm
           draft: false

@@ -2,6 +2,7 @@
 DIR=/usr/share/harbour-malmfeida
 export MINDUSTRY_DATA_DIR="${HOME}/.local/share/malmfeida"
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland}"
+export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
 export EGL_PLATFORM="${EGL_PLATFORM:-wayland}"
 export HYBRIS_EGLPLATFORM="${HYBRIS_EGLPLATFORM:-wayland}"
 export SDL_VIDEO_FORCE_EGL=1
