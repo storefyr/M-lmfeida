@@ -154,16 +154,18 @@ vp eglChooseConfig(vp display, const i32 *attribs, vp configs, i32 size, i32 *nu
 }
 
 static void copy_attribs(const i32 *attribs, i32 *buf, int drop_profile){
-    int i, j = 0, clamp_minor = 0;
+    int i, j = 0;
     for(i = 0; attribs && attribs[i] != EGL_NONE && j < 62; i += 2){
         i32 k = attribs[i], v = attribs[i + 1];
         if(k == EGL_CONTEXT_PROFILE_MASK_KHR){
             if(drop_profile) continue;
             v = EGL_CONTEXT_OPENGL_ES_PROFILE_BIT_KHR;
         }
-        // Mali/libhybris er GLES-only: ES findes kun op til 3.2 - clamp version ned
-        if(k == EGL_CONTEXT_CLIENT_VERSION && v > 3){ v = 3; clamp_minor = 1; }
-        if(k == EGL_CONTEXT_MAJOR_VERSION_KHR && clamp_minor && v > 2) v = 2;
+        // ES bruger KUN EGL_CONTEXT_CLIENT_VERSION; SDL sender også 30fb/30fc (MAJOR/MINOR_KHR)
+        // med minor-værdier, som Mali afviser med EGL_BAD_ATTRIBUTE - drop dem helt
+        if(k == EGL_CONTEXT_MAJOR_VERSION_KHR || k == 0x30FC) continue;
+        // Mali/libhybris er GLES-only: ES findes kun op til 3.x - clamp client version
+        if(k == EGL_CONTEXT_CLIENT_VERSION && v > 3) v = 3;
         buf[j++] = k;
         buf[j++] = v;
     }
@@ -173,11 +175,13 @@ static void copy_attribs(const i32 *attribs, i32 *buf, int drop_profile){
 vp eglCreateContext(vp display, vp config, vp share, const i32 *attribs){
     static vp (*real_fn)(vp, vp, vp, const i32 *);
     static vp (*real_choose)(vp, const i32 *, vp, i32, i32 *);
+    static i32 (*real_err)(void);
     if(!real_fn){
         ensure_real();
         if(real_egl){
             real_fn = (vp (*)(vp, vp, vp, const i32 *))dlsym(real_egl, "eglCreateContext");
             real_choose = (vp (*)(vp, const i32 *, vp, i32, i32 *))dlsym(real_egl, "eglChooseConfig");
+            real_err = (i32 (*)(void))dlsym(real_egl, "eglGetError");
         }
     }
     if(!real_fn) return NULL;
@@ -189,11 +193,11 @@ vp eglCreateContext(vp display, vp config, vp share, const i32 *attribs){
         fprintf(stderr, "\n");
     }
     vp r = real_fn(display, config, share, buf);
-    if(shim_dbg()) fprintf(stderr, "[eglshim] eglCreateContext -> %p\n", r);
+    if(shim_dbg()) fprintf(stderr, "[eglshim] eglCreateContext -> %p (eglGetError=0x%x)\n", r, real_err ? real_err() : 0);
     if(!r){
         copy_attribs(attribs, buf2, 1);
         r = real_fn(display, config, share, buf2);
-        if(shim_dbg()) fprintf(stderr, "[eglshim] eglCreateContext retry uden profile-mask -> %p\n", r);
+        if(shim_dbg()) fprintf(stderr, "[eglshim] eglCreateContext retry uden profile-mask -> %p (eglGetError=0x%x)\n", r, real_err ? real_err() : 0);
     }
     if(!r && real_choose){
         i32 qa[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR | EGL_OPENGL_ES2_BIT, EGL_NONE };
@@ -201,7 +205,7 @@ vp eglCreateContext(vp display, vp config, vp share, const i32 *attribs){
         i32 n = 0;
         if(real_choose(display, qa, cfgs, 8, &n) && n > 0){
             r = real_fn(display, cfgs[0], share, buf2);
-            if(shim_dbg()) fprintf(stderr, "[eglshim] eglCreateContext retry med egen ES3-config -> %p\n", r);
+            if(shim_dbg()) fprintf(stderr, "[eglshim] eglCreateContext retry med egen ES3-config -> %p (eglGetError=0x%x)\n", r, real_err ? real_err() : 0);
         }
     }
     return r;

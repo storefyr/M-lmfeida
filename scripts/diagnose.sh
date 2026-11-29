@@ -37,14 +37,17 @@ grep -o 'eglGetProcAddress([^)]*)' "$RUN" 2>/dev/null | sort -u | head -15
 echo "== hybris nøglelinjer =="
 grep -i -E 'wlegl|gralloc|fatal|assert|abort|native-egl|hybris-egl|advertise' "$RUN" 2>/dev/null | head -25
 
-echo "== hs_err =="
+echo "== hs_err (kun hvis nyere end denne kørsel) =="
 ERR=$(ls -t "$HOME"/hs_err_pid*.log 2>/dev/null | head -n 1)
+if [ -n "$ERR" ] && [ ! "$ERR" -nt "$RUN" ]; then
+    ERR=""
+fi
 if [ -n "$ERR" ]; then
     echo "-- $ERR"
     grep -m1 -A1 'Problematic frame' "$ERR"
     sed -n '/^Native frames/,/^$/p' "$ERR" | head -8
 else
-    echo "(ingen hs_err - intet crash)"
+    echo "(ingen ny hs_err - intet crash denne kørsel)"
 fi
 
 echo "== libwayland-egl =="

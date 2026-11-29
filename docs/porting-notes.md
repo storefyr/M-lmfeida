@@ -199,3 +199,17 @@ være ES2-only.
   profil-maske → ES-bit; ved fejl: retry 1 uden profil-maske, retry 2 med egen ES3-config
   (SURFACE_TYPE=WINDOW_BIT, RENDERABLE_TYPE=ES2|ES3). Spor for hvert forsøg.
 - `diagnose.sh`: viser alle `[eglshim]` context-forsøg (op til 60) + alle arc GL-forsøg.
+
+## Release 13/14: SDL's context-attributter er ugyldige for ES
+
+Spor (-12, før clamp): ALLE versioner 4.5→3.0 fejlede med EGL_BAD_ATTRIBUTE, også
+`3098=3 30fb=0 30fd=4`. Årsag: SDL3 sender `3098`=major og `30fb`=minor, men 0x30FB er
+officielt EGL_CONTEXT_MAJOR_VERSION_KHR — for ES må kun EGL_CONTEXT_CLIENT_VERSION (0x3098)
+bruges, så Mali afviser kombinationen.
+
+## Release 14
+
+- `eglshim.c copy_attribs`: dropper 0x30FB/0x30FC helt, clampler 0x3098 til ≤3, 30fd→ES-bit;
+  `eglCreateContext` logger eglGetError pr. forsøg; retries: uden profil-maske, så med egen
+  ES3-config.
+- `diagnose.sh`: hs_err vises kun hvis nyere end kørslen (`-nt` mod run-log).
