@@ -31,8 +31,17 @@ grep -E '\[eglshim\] (ensure_real|real EGL|eglBindAPI|eglChooseConfig|eglCreateC
 echo "== alle GL-forsøg fra arc =="
 grep -E 'Failed to initialize OpenGL|Initialized SDL' "$RUN" 2>/dev/null | head -20
 
+echo "== eglMakeCurrent-spor =="
+grep '\[eglshim\] eglMakeCurrent' "$RUN" 2>/dev/null | head -10
+
 echo "== eglGetProcAddress-kald via shim (unikke) =="
 grep -o 'eglGetProcAddress([^)]*)' "$RUN" 2>/dev/null | sort -u | head -15
+
+echo "== eglGetProcAddress der gav NULL =="
+grep -E '\[eglshim\] eglGetProcAddress\(.*\) -> \(nil\)' "$RUN" 2>/dev/null | sort -u | head -20
+
+echo "== java/LWJGL-stack ved fatal =="
+grep -B2 -A20 -E 'FATAL ERROR|GLEW|ArcRuntimeException|ExceptionInInitializer' "$RUN" 2>/dev/null | head -40
 
 echo "== hybris nøglelinjer =="
 grep -i -E 'wlegl|gralloc|fatal|assert|abort|native-egl|hybris-egl|advertise' "$RUN" 2>/dev/null | head -25

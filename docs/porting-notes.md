@@ -220,3 +220,17 @@ Begge skripter tager nu et valgfrit release-nr: `sh /tmp/malmfeida-check.sh 14`
 (også "v160.8-14"). Hvis asset `*-14.aarch64.rpm` ikke findes i seneste GitHub-release
 endnu, venter skriptet og prøver igen hver 12. sekund (op til 100 forsøg ≈ 20 min).
 Uden argument hentes nyeste aarch64-RPM som før.
+
+## Release 14 resultat: ES3-kontekst oprettes, SDL starter - fejler i SDLGL.init (GLEW/LWJGL)
+
+`eglCreateContext` lykkedes på retry uden profil-maske (err=0x3000) → `Initialized
+SDL-3.4.14 (wayland) / LWJGL 3.4.3-snapshot`. Næste fejl i `SdlGraphics.<init>` linje 36
+(`SDLGL.init()`): LWJGL "No context is current or a function that is not available in the
+current context was called" + JVM abort. SDL3's SDL_GL_CreateContext skal selv gøre context
+current — men om eglMakeCurrent virker, eller om gl*-funktioner løses til NULL, ved vi ikke.
+
+## Release 15: spor for at pinpointe
+
+- shim logger nu `eglMakeCurrent(d, draw, read, ctx) -> r (err=...)`.
+- diagnose.sh viser også: eglMakeCurrent-spor, eglGetProcAddress-kald der gav NULL, og
+  java/LWJGL-stack ved FATAL ERROR.

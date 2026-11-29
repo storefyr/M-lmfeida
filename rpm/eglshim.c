@@ -76,7 +76,7 @@ FWD(vp, eglCreatePbufferSurface, (vp a, vp b, const i32 *c), (a, b, c))
 FWD(vp, eglCreateWindowSurface, (vp a, vp b, vp c, const i32 *d), (a, b, c, d))
 FWD(vp, eglCreatePlatformWindowSurface, (vp a, vp b, vp c, const i64 *d), (a, b, c, d))
 FWD(b8, eglDestroySurface, (vp a, vp b), (a, b))
-FWD(b8, eglMakeCurrent, (vp a, vp b, vp c, vp d), (a, b, c, d))
+
 FWD(b8, eglSwapBuffers, (vp a, vp b), (a, b))
 FWD(b8, eglSwapInterval, (vp a, i32 b), (a, b))
 FWD(const char *, eglQueryString, (vp a, i32 b), (a, b))
@@ -104,6 +104,21 @@ FWD(b8, eglBindTexImage, (vp a, vp b, i32 c, i32 d), (a, b, c, d))
 FWD(b8, eglReleaseTexImage, (vp a, vp b, i32 c), (a, b, c))
 FWD(b8, eglSwapBuffersWithDamageKHR, (vp a, vp b, i32 *c, i32 d), (a, b, c, d))
 FWD(b8, eglSetSwapRectangleANDROID, (vp a, vp b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h), (a, b, c, d, e, f, g, h))
+
+b8 eglMakeCurrent(vp d, vp draw, vp read, vp ctx){
+    static b8 (*real_fn)(vp, vp, vp, vp);
+    static i32 (*real_err)(void);
+    if(!real_fn){
+        ensure_real();
+        if(real_egl){
+            real_fn = (b8 (*)(vp, vp, vp, vp))dlsym(real_egl, "eglMakeCurrent");
+            real_err = (i32 (*)(void))dlsym(real_egl, "eglGetError");
+        }
+    }
+    b8 r = real_fn ? real_fn(d, draw, read, ctx) : 0;
+    if(shim_dbg()) fprintf(stderr, "[eglshim] eglMakeCurrent(d=%p draw=%p read=%p ctx=%p) -> %d (err=0x%x)\n", d, draw, read, ctx, r, real_err ? real_err() : 0);
+    return r;
+}
 
 vp eglGetProcAddress(const char *name){
     ensure_real();
