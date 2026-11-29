@@ -27,6 +27,9 @@ echo "== exit=$? =="
 echo "== første fejl/resultat-linje =="
 grep -m1 -E '\[E\]|SdlError|SIGSEGV|Fatal|Error|Exception|Initialized SDL' "$RUN" 2>/dev/null
 
+echo "== alle arc-fejl/undtagelser i run-log =="
+grep -E '\[E\]|Exception|Caused by' "$RUN" 2>/dev/null | head -25
+
 echo "== eglshim (real EGL + bind/choose/context) =="
 grep -E '\[eglshim\] (ensure_real|real EGL|eglBindAPI|eglChooseConfig|eglCreateContext)' "$RUN" 2>/dev/null | head -60
 
@@ -71,6 +74,7 @@ for ERR in $(ls "$HOME"/hs_err_pid*.log 2>/dev/null | sort); do
         echo "-- $ERR"
         grep -m1 -A3 'Problematic frame' "$ERR"
         sed -n '/^Native frames/,/^$/p' "$ERR" | head -14
+        awk '/^Java frames/{f=1;next} f&&NF==0{exit} f{print}' "$ERR" | head -14
     fi
 done
 [ "$_found" -eq 0 ] && echo "(ingen ny hs_err - intet crash denne kørsel)"
