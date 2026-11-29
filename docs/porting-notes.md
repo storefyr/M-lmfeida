@@ -63,7 +63,14 @@ X11-bibliotekerne bruges ikke alligevel).
   libhybris vælger EGL-windowing via env `EGL_PLATFORM`/`HYBRIS_EGLPLATFORM`; uden dem falder den
   tilbage til en platform der ikke virker under Lipstick. Launcher sætter nu
   `EGL_PLATFORM=wayland`, `HYBRIS_EGLPLATFORM=wayland`, `SDL_VIDEODRIVER=wayland` og
-  `SDL_VIDEO_FORCE_EGL=1`. Test uden reinstall: `EGL_PLATFORM=wayland /usr/bin/harbour-malmfeida`.
+  `SDL_VIDEO_FORCE_EGL=1`.
+- **Løst (Release 7):** arc tvinger `SDL_VIDEO_DRIVER=x11` på Linux medmindre env-flaget
+  **`MINDUSTRY_FORCE_WAYLAND`** er sat (`SdlApplication.init`: "wayland is broken and newer SDL
+  versions force it") — uden det fejler GL-init på SFOS (intet X11). Launcher sætter nu
+  `MINDUSTRY_FORCE_WAYLAND=1`. Test uden reinstall:
+  `MINDUSTRY_FORCE_WAYLAND=1 EGL_PLATFORM=wayland /usr/bin/harbour-malmfeida`.
+  Hvis GLES-kontekst stadig fejler, prøv Mindustry-argumenter: `-gl 3.0 -compatibilityGl`
+  (arc sætter kun COMPATIBILITY-profile for GL 2.x; libhybris/libEGL er GLES-only, så CORE fejler).
   Launcher logger til `~/.local/share/malmfeida/launch.log` og kører java med
   `-Djava.awt.headless=true`.
 - Mulige årsager hvis SDL fejler: sailjail-begrænsning på exec fra `/usr/share/...` (flyt evt.
