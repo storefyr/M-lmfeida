@@ -1,0 +1,17 @@
+liblwjgl_opengles.so (i denne mappe) er LWJGL 3.4.3's OpenGL ES JNI-binding
+til linux-arm64 (aarch64).
+
+Provenance:
+  Kilde:   lwjgl-opengles-3.4.3-natives-linux-arm64.jar fra Maven Central
+           https://repo1.maven.org/maven2/org/lwjgl/lwjgl-opengles/3.4.3/
+           fil: linux/arm64/org/lwjgl/opengles/liblwjgl_opengles.so
+  sha1:    fb6adca29f357b65d457d072e8c63a37bcdf8ad9
+           (identisk med sha1 i både Maven-natives-jar'en OG i
+            Mindustry-BE-Desktop-28069.jar's META-INF/.../liblwjgl_opengles.so.sha1,
+            dvs. byte-identisk med det Mindustry selv ville have bundtet)
+  License: LWJGL er BSD 3-Clause ("New BSD License"), se https://lwjgl.org/license
+           Copyright (c) 2013-2026 LWJGL Organization
+
+Den vendores her fordi Mindustry's desktop-jar ikke inkluderer opengles-nativen
+(kun desktop-GL), men vores GLES-patch af SdlApplication (scripts/patch-jar.py)
+har brug for den på Sailfish OS.

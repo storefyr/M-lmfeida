@@ -351,3 +351,11 @@ DT_NEEDED - resolves mod liblwjgl.so som allerede er loadet globalt.)
 
 Efter dette forventer vi at GLES.createCapabilities() koerer, caps bygges via
 EGL-shimmen, og spillet gaar videre til shaders.
+
+
+### Release 20 build-fix: vendorer liblwjgl_opengles.so i repoet
+
+Maven Central svarede HTTP 429 (rate limit) fra CI-runneren. Derfor ligger
+liblwjgl_opengles.so nu vendoret i rpm/ (sha1 fb6adca29f357b65d457d072e8c63a37bcdf8ad9,
+byte-identisk med den .sha1 Mindustry selv har i sin jar - se
+rpm/LWJGL-opengles-NOTICE.txt). fetch-runtime.sh henter den ikke længere.

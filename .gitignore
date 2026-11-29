@@ -7,5 +7,3 @@ BUILDROOT/
 *.apk
 rpm/*.jar
 rpm/*.tar.gz
-rpm/liblwjgl_opengles.so
-rpm/liblwjgl_opengles.so
