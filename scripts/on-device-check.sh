@@ -106,7 +106,8 @@ echo
 echo "=== KOPIÉR FRA HER (alt indtil næste markør) ==="
 
 echo "[4/5] Kører scripts/diagnose.sh fra ${REF} ..."
-if fetch "$RAW/scripts/diagnose.sh" /tmp/malmfeida-diagnose.sh; then
+# cache-buster så raw.githubusercontent ikke serverer en gammel cached udgave
+if fetch "$RAW/scripts/diagnose.sh?ts=$(date +%s)" /tmp/malmfeida-diagnose.sh; then
     sh /tmp/malmfeida-diagnose.sh
 else
     echo "Advarsel: kunne ikke hente diagnose.sh - kører launcher direkte 25s:" >&2
