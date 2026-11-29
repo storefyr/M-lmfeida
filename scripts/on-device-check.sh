@@ -78,12 +78,21 @@ echo "[4/5] Kører scripts/diagnose.sh fra ${REF} ..."
 if fetch "$RAW/scripts/diagnose.sh" /tmp/malmfeida-diagnose.sh; then
     sh /tmp/malmfeida-diagnose.sh
 else
-    echo "Advarsel: kunne ikke hente diagnose.sh – kører launcher direkte 25s:" >&2
-    timeout 25 /usr/bin/harbour-malmfeida 2>&1 | tail -40
+    echo "Advarsel: kunne ikke hente diagnose.sh - kører launcher direkte 25s:" >&2
+    /usr/bin/harbour-malmfeida >/tmp/malmfeida-run.log 2>&1 &
+    PID=$!
+    i=0
+    while [ $i -lt 25 ]; do
+        kill -0 "$PID" 2>/dev/null || break
+        sleep 1
+        i=$((i + 1))
+    done
+    kill "$PID" 2>/dev/null
+    tail -15 /tmp/malmfeida-run.log
 fi
 
-echo "[5/5] launch.log (${LOG}) ..."
-tail -60 "$LOG" 2>/dev/null
+echo "[5/5] launch.log tail (fuld log: ${LOG}) ..."
+tail -5 "$LOG" 2>/dev/null
 
 echo
-echo "== FÆRDIG – kopiér AL output ovenfor og send den, så kigger vi på første fejllinje. =="
+echo "== FÆRDIG – kopiér outputtet ovenfor (kort) =="
