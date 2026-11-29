@@ -213,3 +213,10 @@ bruges, så Mali afviser kombinationen.
   `eglCreateContext` logger eglGetError pr. forsøg; retries: uden profil-maske, så med egen
   ES3-config.
 - `diagnose.sh`: hs_err vises kun hvis nyere end kørslen (`-nt` mod run-log).
+
+## Vent-på-version i install/on-device-check
+
+Begge skripter tager nu et valgfrit release-nr: `sh /tmp/malmfeida-check.sh 14`
+(også "v160.8-14"). Hvis asset `*-14.aarch64.rpm` ikke findes i seneste GitHub-release
+endnu, venter skriptet og prøver igen hver 12. sekund (op til 100 forsøg ≈ 20 min).
+Uden argument hentes nyeste aarch64-RPM som før.

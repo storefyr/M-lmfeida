@@ -25,17 +25,38 @@ fetch() {
     fi
 }
 
-echo "Henter seneste release-info for ${REPO} ..."
-if ! JSON=$(fetch "$API"); then
-    echo "Fejl: kunne ikke hente release-info – findes der et GitHub-release endnu?" >&2
-    exit 1
+# Valgfrit argument = ønsket release-nr (f.eks. "14" eller "v160.8-14"):
+#   sh /tmp/malmfeida-install.sh 14
+# Hvis versionen ikke findes på GitHub endnu, prøver scriptet igen hver 12. sekund.
+WANT="${1:-}"
+if [ -n "$WANT" ]; then
+    WANT=$(printf '%s' "$WANT" | sed -E 's/^v//; s/.*-//')
+    echo "Ønsker release: -${WANT} (venter indtil den findes; prøver hver 12. sekund)"
 fi
-URL=$(printf '%s\n' "$JSON" | grep -oE '"browser_download_url": *"[^"]*aarch64\.rpm"' | sed -E 's/^.*"([^"]*)"$/\1/' | sort -V | tail -n 1)
 
-if [ -z "$URL" ]; then
-    echo "Fejl: kunne ikke finde en aarch64-RPM i seneste release" >&2
-    exit 1
-fi
+echo "Henter seneste release-info for ${REPO} ..."
+attempt=0
+URL=""
+while :; do
+    attempt=$((attempt + 1))
+    URL=""
+    if JSON=$(fetch "$API"); then
+        if [ -n "$WANT" ]; then
+            URL=$(printf '%s\n' "$JSON" | grep -oE '"browser_download_url": *"[^"]*aarch64\.rpm"' | sed -E 's/^.*"([^"]*)"$/\1/' | grep -E "[-]${WANT}\.aarch64\.rpm$" | sort -V | tail -n 1)
+        else
+            URL=$(printf '%s\n' "$JSON" | grep -oE '"browser_download_url": *"[^"]*aarch64\.rpm"' | sed -E 's/^.*"([^"]*)"$/\1/' | sort -V | tail -n 1)
+        fi
+    fi
+    if [ -n "$URL" ]; then
+        break
+    fi
+    if [ "$attempt" -ge 100 ]; then
+        echo "Fejl: kunne ikke finde ${WANT:+release -$WANT }i release efter 100 forsøg (~20 min)." >&2
+        exit 1
+    fi
+    echo "Ikke klar endnu (forsøg ${attempt}) - prøver igen om 12s ..." >&2
+    sleep 12
+done
 
 echo "Downloader ${URL} ..."
 fetch "$URL" "$TMP"
