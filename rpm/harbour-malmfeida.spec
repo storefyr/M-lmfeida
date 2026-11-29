@@ -2,7 +2,7 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        11%{?dist}
+Release:        12%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)

@@ -120,9 +120,11 @@ vp eglGetProcAddress(const char *name){
 b8 eglBindAPI(u32 api){
     static b8 (*real_fn)(u32);
     if(!real_fn){ ensure_real(); if(real_egl) real_fn = (b8 (*)(u32))dlsym(real_egl, "eglBindAPI"); }
-    if(api == EGL_OPENGL_API) api = EGL_OPENGL_ES_API;
+    u32 orig = api;
+    // Mali/libhybris understøtter KUN OpenGL ES - map ALLE andre API'er (GL 0x308E, VG, SDLs 0x30A2) til ES
+    if(api != EGL_OPENGL_ES_API) api = EGL_OPENGL_ES_API;
     b8 r = real_fn ? real_fn(api) : 0;
-    if(shim_dbg()) fprintf(stderr, "[eglshim] eglBindAPI(0x%x) -> %d\n", api, r);
+    if(shim_dbg()) fprintf(stderr, "[eglshim] eglBindAPI(0x%x -> 0x%x) -> %d\n", orig, api, r);
     return r;
 }
 

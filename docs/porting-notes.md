@@ -170,3 +170,18 @@ CORE kun på mac/coreProfile, ellers COMPATIBILITY; `config.glVersions` prøves 
   (SDL3 bruger eglGetProcAddress først ved EGL>=1.5), resten forwards.
 - `EGLSHIM_DEBUG=1` logger alle shim-kald (inkl. attribs ved eglCreateContext) til stderr;
   diagnose.sh sætter det og grepper `[eglshim]`.
+
+## Release 11 resultat (spor på enhed): eglBindAPI(0x30a2) -> 0
+
+Shim blev korrekt loadet (`real EGL = /usr/lib64/libEGL.so.1`) og `eglChooseConfig` virkede
+(num=6 ES-configs), men SDL3 kaldte `eglBindAPI(0x30A2)` – ikke EGL_OPENGL_API (0x308E) –
+så shimmens rewrite slog ikke igennem, og Mali svarede 0 (Kun ES understøttes) →
+"Could not bind EGL API". libwayland-egl.so.1 findes på enheden.
+
+## Release 12
+
+- `eglshim.c eglBindAPI`: mapper nu ALLE api != EGL_OPENGL_ES_API (0x30A0) til 0x30A0
+  (GL 0x308E, VG 0x30A1, SDLs 0x30A2 osv.); spor logger original → mapped værdien.
+- `on-device-check.sh`: tydelige `=== KOPIÉR FRA HER ===` / `=== KOPIÉR TIL HER ===` markører
+  (blank linje før) omkring diagnostik-outputtet.
+- `diagnose.sh`: libwayland-egl-tjek uden falsk "ikke fundet".

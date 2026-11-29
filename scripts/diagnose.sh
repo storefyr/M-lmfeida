@@ -45,6 +45,10 @@ else
 fi
 
 echo "== libwayland-egl =="
-ls /usr/lib64/libwayland-egl* /usr/lib/libwayland-egl* 2>/dev/null || echo "ikke fundet"
+_found=0
+for f in /usr/lib64/libwayland-egl.so* /usr/lib/libwayland-egl.so*; do
+    if [ -e "$f" ]; then echo "$f"; _found=1; fi
+done
+[ "$_found" -eq 0 ] && echo "ikke fundet"
 
 echo "== fuld log: $RUN og $LOG =="

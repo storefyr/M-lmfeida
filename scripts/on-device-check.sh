@@ -74,6 +74,9 @@ else
     echo "  devel-su pkcon install-local -y --allow-untrusted $TMP" >&2
 fi
 
+echo
+echo "=== KOPIÉR FRA HER (alt indtil næste markør) ==="
+
 echo "[4/5] Kører scripts/diagnose.sh fra ${REF} ..."
 if fetch "$RAW/scripts/diagnose.sh" /tmp/malmfeida-diagnose.sh; then
     sh /tmp/malmfeida-diagnose.sh
@@ -94,5 +97,4 @@ fi
 echo "[5/5] launch.log tail (fuld log: ${LOG}) ..."
 tail -5 "$LOG" 2>/dev/null
 
-echo
-echo "== FÆRDIG – kopiér outputtet ovenfor (kort) =="
+echo "=== KOPIÉR TIL HER ==="
