@@ -321,3 +321,11 @@ en ES-kontekst er current - hvilket SDL's eglMakeCurrent allerede har gjort.
 Forventet resultat: LWJGL bygger GLESCapabilities (ES 3.x fra Mali), SdlGLESProvider
 sættes på Core.glProvider, og spillet går videre til shader-kompilering.
 Næste mulige fejl: shader/GL30-detaljer, vinduesstørrelse/HiDPI, lyd, sailjail.
+
+### Release 19 build-fix
+
+Første forsøg fejlede i CI: `BuildRequires: python3` har ingen provider i
+Sailfish-targetets repos. python3 findes allerede i SDK-imaget (mb2 kører på
+det), så deklarationen er fjernet igen og %build falder tilbage til `python`
+hvis `python3` ikke findes. Release-nummeret beholdes (19), så venteløkken på
+enheden rammer samme asset-navn.

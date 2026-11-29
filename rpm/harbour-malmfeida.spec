@@ -4,7 +4,7 @@ Name:           harbour-malmfeida
 Version:        160.8
 Release:        19%{?dist}
 AutoReqProv:    no
-BuildRequires:  gcc python3
+BuildRequires:  gcc
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
 License:        GPL-3.0-only
 URL:            https://github.com/storefyr/M-lmfeida
@@ -32,7 +32,9 @@ gcc -shared -fPIC -O2 -Wall -Wl,-soname,libEGL.so.1 -o eglshim.so %{SOURCE5} -ld
 # (GLES.createCapabilities + SdlGLESProvider) - desktop-GL virker ikke med
 # den rene OpenGL ES-kontekst fra libhybris/Mali på Sailfish OS.
 cp %{SOURCE0} Mindustry-patched.jar
-python3 %{SOURCE6} Mindustry-patched.jar
+PY=python3
+command -v python3 >/dev/null 2>&1 || PY=python
+$PY %{SOURCE6} Mindustry-patched.jar
 
 %install
 install -D -m 0644 Mindustry-patched.jar %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar
