@@ -80,7 +80,15 @@ Launcher sætter også `MINDUSTRY_FORCE_WAYLAND=1` (arc tvinger ellers x11-hint 
 
 ## Fejlfinding på enhed (fra Release 10)
 
-`scripts/diagnose.sh` samler det, der skal bruges ved startfejl (kør som defaultuser i terminalen):
+Én kommando på telefonen (direkte i terminalen, ikke via pipe) installerer seneste RPM,
+kører fejlfinding og dumper logs – kun devel-su-kodeordet skal tastes:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/vibe/bootstrap-sailfish-4499d6/scripts/on-device-check.sh -o /tmp/malmfeida-check.sh && sh /tmp/malmfeida-check.sh
+```
+
+`scripts/on-device-check.sh` kører `scripts/diagnose.sh`, som samler det, der skal bruges
+ved startfejl (kør den også direkte hvis du vil):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/vibe/bootstrap-sailfish-4499d6/scripts/diagnose.sh -o /tmp/diagnose.sh && sh /tmp/diagnose.sh

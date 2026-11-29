@@ -1,0 +1,89 @@
+#!/bin/sh
+# Málmfeida one-shot på Jolla Phone: installer/opdater seneste release-RPM,
+# kør fejlfinding (scripts/diagnose.sh) og dump logs.
+# Kun devel-su-kodeordet skal tastes manuelt.
+#
+# Kopiér og kør DIREKTE i telefonens terminal (ikke via pipe, så devel-su
+# kan spørge om kodeord):
+#   curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/vibe/bootstrap-sailfish-4499d6/scripts/on-device-check.sh -o /tmp/malmfeida-check.sh && sh /tmp/malmfeida-check.sh
+set -u
+
+REPO="storefyr/M-lmfeida"
+REF="vibe/bootstrap-sailfish-4499d6"
+RAW="https://raw.githubusercontent.com/${REPO}/${REF}"
+API="https://api.github.com/repos/${REPO}/releases/latest"
+TMP="${TMPDIR:-/tmp}/harbour-malmfeida-latest.aarch64.rpm"
+LOG="$HOME/.local/share/malmfeida/launch.log"
+
+fetch() {
+    url="$1"
+    out="${2:-}"
+    if command -v curl >/dev/null 2>&1; then
+        if [ -n "$out" ]; then curl -fsSL "$url" -o "$out"; else curl -fsSL "$url"; fi
+    elif command -v wget >/dev/null 2>&1; then
+        if [ -n "$out" ]; then wget -qO "$out" "$url"; else wget -qO- "$url"; fi
+    else
+        echo "Fejl: curl eller wget kræves" >&2
+        return 1
+    fi
+}
+
+echo "[1/5] Henter seneste release-info for ${REPO} ..."
+if ! JSON=$(fetch "$API"); then
+    echo "Fejl: kunne ikke hente release-info (tjek netværk)." >&2
+    exit 1
+fi
+URL=$(printf '%s\n' "$JSON" | grep -oE '"browser_download_url": *"[^"]*aarch64\.rpm"' | sed -E 's/^.*"([^"]*)"$/\1/' | sort -V | tail -n 1)
+if [ -z "$URL" ]; then
+    echo "Fejl: ingen aarch64-RPM i seneste release." >&2
+    exit 1
+fi
+NAME=${URL##*/}
+echo "Seneste RPM: ${NAME}"
+echo "Installeret nu: $(rpm -q harbour-malmfeida 2>/dev/null || echo 'ikke installeret')"
+
+echo "[2/5] Downloader ${NAME} ..."
+if ! fetch "$URL" "$TMP"; then
+    echo "Fejl: download fejlede." >&2
+    exit 1
+fi
+
+echo "[3/5] Installerer/opdaterer harbour-malmfeida ..."
+if command -v devel-su >/dev/null 2>&1; then
+    rc=1
+    attempt=0
+    while [ "$attempt" -lt 2 ]; do
+        if devel-su pkcon install-local -y --allow-untrusted "$TMP"; then
+            rc=0
+            break
+        fi
+        rc=$?
+        attempt=$((attempt + 1))
+        if [ "$rc" -ne 1 ]; then
+            break
+        fi
+        echo "devel-su fejlede (exit 1) – prøv igen og tast kodeordet." >&2
+    done
+    case "$rc" in
+        0) echo "Installeret/opdateret." ;;
+        5) echo "Allerede installeret i denne version – fortsætter." ;;
+        *) echo "Advarsel: pkcon exit $rc – fortsætter med diagnostik alligevel." >&2 ;;
+    esac
+else
+    echo "Advarsel: devel-su ikke fundet (Developer mode?). Manuel fallback:" >&2
+    echo "  devel-su pkcon install-local -y --allow-untrusted $TMP" >&2
+fi
+
+echo "[4/5] Kører scripts/diagnose.sh fra ${REF} ..."
+if fetch "$RAW/scripts/diagnose.sh" /tmp/malmfeida-diagnose.sh; then
+    sh /tmp/malmfeida-diagnose.sh
+else
+    echo "Advarsel: kunne ikke hente diagnose.sh – kører launcher direkte 25s:" >&2
+    timeout 25 /usr/bin/harbour-malmfeida 2>&1 | tail -40
+fi
+
+echo "[5/5] launch.log (${LOG}) ..."
+tail -60 "$LOG" 2>/dev/null
+
+echo
+echo "== FÆRDIG – kopiér AL output ovenfor og send den, så kigger vi på første fejllinje. =="
