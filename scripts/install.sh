@@ -48,14 +48,27 @@ if ! command -v devel-su >/dev/null 2>&1; then
 fi
 
 echo "Installerer/opdaterer harbour-malmfeida ..."
-rc=0
-devel-su pkcon install-local -y --allow-untrusted "$TMP" || rc=$?
+rc=1
+attempt=0
+while [ "$attempt" -lt 2 ]; do
+    if devel-su pkcon install-local -y --allow-untrusted "$TMP"; then
+        rc=0
+        break
+    fi
+    rc=$?
+    attempt=$((attempt + 1))
+    if [ "$rc" -ne 1 ]; then
+        break
+    fi
+    echo "devel-su fejlede (exit 1) – prøver igen; tast kodeordet når du bliver spurgt." >&2
+done
 case "$rc" in
     0) echo "Installeret/opdateret." ;;
     5) echo "Allerede installeret i denne version." ;;
     *)
         echo "Fejl (exit $rc). Kontroller at Developer mode er aktiveret og kodeordet sat (Indstillinger -> Udviklerværktøjer)," >&2
-        echo "og at scriptet køres direkte i terminalen (ikke via pipe). RPM ligger stadig i $TMP" >&2
+        echo "og at scriptet køres direkte i terminalen (ikke via pipe)." >&2
+        echo "Manuel fallback: devel-su pkcon install-local -y --allow-untrusted $TMP" >&2
         exit "$rc"
         ;;
 esac
