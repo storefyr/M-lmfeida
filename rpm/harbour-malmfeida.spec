@@ -2,9 +2,9 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        18%{?dist}
+Release:        19%{?dist}
 AutoReqProv:    no
-BuildRequires:  gcc
+BuildRequires:  gcc python3
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
 License:        GPL-3.0-only
 URL:            https://github.com/storefyr/M-lmfeida
@@ -14,6 +14,7 @@ Source2:        harbour-malmfeida.desktop
 Source3:        harbour-malmfeida.sh
 Source4:        harbour-malmfeida.png
 Source5:        eglshim.c
+Source6:        patch-jar.py
 
 %description
 Málmfeida er en afgrening af Mindustry (https://github.com/Anuken/Mindustry) til Sailfish OS.
@@ -27,9 +28,14 @@ Spillet gemmer data i ~/.local/share/malmfeida (MINDUSTRY_DATA_DIR).
 
 %build
 gcc -shared -fPIC -O2 -Wall -Wl,-soname,libEGL.so.1 -o eglshim.so %{SOURCE5} -ldl
+# Patch jar'en så arc's SdlApplication.init() altid tager GLES-grenen
+# (GLES.createCapabilities + SdlGLESProvider) - desktop-GL virker ikke med
+# den rene OpenGL ES-kontekst fra libhybris/Mali på Sailfish OS.
+cp %{SOURCE0} Mindustry-patched.jar
+python3 %{SOURCE6} Mindustry-patched.jar
 
 %install
-install -D -m 0644 %{SOURCE0} %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar
+install -D -m 0644 Mindustry-patched.jar %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar
 mkdir -p %{buildroot}%{_datadir}/harbour-malmfeida/jre
 tar -xzf %{SOURCE1} -C %{buildroot}%{_datadir}/harbour-malmfeida/jre --strip-components=1
 install -D -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/harbour-malmfeida.desktop

@@ -20,4 +20,7 @@ curl -fL --retry 3 "https://github.com/Anuken/MindustryBuilds/releases/download/
 echo "Henter OpenJDK 17 JRE (aarch64, Temurin) ..." >&2
 curl -fL --retry 3 "https://api.adoptium.net/v3/binary/latest/17/ga/linux/aarch64/jre/hotspot/normal/eclipse" -o "$OUTDIR/openjdk17-jre-aarch64.tar.gz"
 
+# Patch-script til jar'en (køres i spec'ens %build)
+cp "$(dirname "$0")/patch-jar.py" "$OUTDIR/patch-jar.py"
+
 echo "Færdig: $(ls -la "$OUTDIR")" >&2

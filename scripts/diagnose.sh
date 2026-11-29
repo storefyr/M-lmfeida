@@ -31,6 +31,9 @@ grep -E '\[eglshim\] (ensure_real|real EGL|eglBindAPI|eglChooseConfig|eglCreateC
 echo "== alle GL-forsøg fra arc =="
 grep -E 'Failed to initialize OpenGL|Initialized SDL' "$RUN" 2>/dev/null | head -20
 
+echo "== GL/LWJGL markører (GLES-patch aktiv? renderer?) =="
+grep -E 'OpenGL ES|GLES|GL30|No context is current|LWJGL|\[Core\]' "$RUN" 2>/dev/null | head -20
+
 echo "== eglMakeCurrent-spor =="
 grep '\[eglshim\] eglMakeCurrent' "$RUN" 2>/dev/null | head -10
 

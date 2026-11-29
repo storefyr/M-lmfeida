@@ -6,8 +6,9 @@ export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
 export EGL_PLATFORM="${EGL_PLATFORM:-wayland}"
 export HYBRIS_EGLPLATFORM="${HYBRIS_EGLPLATFORM:-wayland}"
 export SDL_VIDEO_FORCE_EGL=1
-# arc's SDL3-backend vælger LWJGL GLES-provider (SdlGLESProvider) i stedet for desktop-GL
-# når dette flag er sat - nødvendigt fordi libhybris/Mali kun har OpenGL ES
+# Bemærk: arc vælger LWJGL GLES-provider (SdlGLESProvider) via et patch af jar'en
+# ved bygning (scripts/patch-jar.py) - libhybris/Mali har kun OpenGL ES.
+# Dette flag er harmløst og beholdes som ekstra sikkerhed for SDL-niveauet.
 export SDL_OPENGL_ES_DRIVER=1
 export MINDUSTRY_FORCE_WAYLAND=1
 export SDL_EGL_LIBRARY="$DIR/libeglshim.so"

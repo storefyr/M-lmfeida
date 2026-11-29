@@ -279,3 +279,45 @@ kommer fra LWJGL Checks (caps.glGetString==0 eller caps==null i 3.4.3-snapshot).
   SDL/LWJGL ser (is_egl_15 afgør rækkefølgen i SDL_EGL_GetProcAddressInternal).
 - diagnose.sh viser ordnet spor (LWJGL-linjer, eglshim, FATAL) så vi ser hvad der sker lige
   før fejlen.
+
+## Release 19: jar patch - tving arc ned i GLES-grenen (SdlGLESProvider)
+
+Root cause (endelig): bytecode i `arc/backend/sdl/SdlApplication.init()` i
+Mindustry-BE-Desktop-28069.jar viser grenene ved offset 699-752:
+
+```
+699: iload_1            (local1 = config.useAngle && OS.isWindows)
+700: ifeq -> 720        (desktop-GL-gren)
+703: invokestatic org/lwjgl/opengles/GLES.createCapabilities
+706: pop
+707: new arc/backend/sdl/SdlGLESProvider
+711: invokespecial SdlGLESProvider.<init>
+714: putstatic arc/Core.glProvider
+717: goto -> 752
+720: ... Configuration.OPENGL_EXPLICIT_INIT.set(true)
+730: invokedynamic SDLVideo::SDL_GL_GetProcAddress
+735: invokestatic org/lwjgl/opengl.GL.create
+738: invokestatic org/lwjgl/opengl.GL.createCapabilities
+742: new SdlGLProvider ... (desktop-GL-gren)
+```
+
+På Linux er local1 altid false, så desktop-GL-grenen tages. Med en ren ES-kontekst
+(libhybris/Mali) får LWJGL's desktop-GL caps NULL for mange funktioner, og
+`ThreadLocalUtil`'s functionMissingAbort giver FATAL "No context is current or a
+function that is not available" ved første `glGetString` (SdlGraphics.<init>:36).
+
+Fix: `scripts/patch-jar.py` kører i spec'ens %build og NOP'er de 4 bytes ved
+offset 699-702 (`1b 99 00 14`), så kørslen altid falder igennem til GLES-grenen
+ved 703. Ingen constant-pool-ændringer; kun 3 bytes i class-filen ændres
+(verificeret lokalt: samme længde, samme cp_count, alle andre jar-entries uændrede).
+
+GLES-grenen kræver ingen ekstra provider på Linux: LWJGL's `GLES`-klasse
+auto-loader `libGLESv2.so.2` (default på Linux, findes på SFOS) og en EGL
+context-provider via `libEGL.so.1` (default på Linux; vores shim sidder allerede
+i processen via LD_PRELOAD med samme soname, og dens eglGetProcAddress har
+fallback til dlsym i libGLESv2.so.2). `GLES.createCapabilities()` kræver blot at
+en ES-kontekst er current - hvilket SDL's eglMakeCurrent allerede har gjort.
+
+Forventet resultat: LWJGL bygger GLESCapabilities (ES 3.x fra Mali), SdlGLESProvider
+sættes på Core.glProvider, og spillet går videre til shader-kompilering.
+Næste mulige fejl: shader/GL30-detaljer, vinduesstørrelse/HiDPI, lyd, sailjail.
