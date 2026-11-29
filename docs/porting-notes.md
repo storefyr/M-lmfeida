@@ -59,10 +59,13 @@ X11-bibliotekerne bruges ikke alligevel).
 
 ## Åbne punkter (valideres på enhed)
 
-- Spillet starter ikke fra ikonet: launcher logger nu til `~/.local/share/malmfeida/launch.log`
-  (også ved grid-launch) og kører java med `-Djava.awt.headless=true`. Diagnostik:
-  `cat ~/.local/share/malmfeida/launch.log`, `/usr/bin/harbour-malmfeida` fra terminal,
-  `rpm -q harbour-malmfeida`, env (`WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`).
+- **Løst (Release 6):** `arc.backend.sdl ... Could not initialize OpenGL / GLES library` —
+  libhybris vælger EGL-windowing via env `EGL_PLATFORM`/`HYBRIS_EGLPLATFORM`; uden dem falder den
+  tilbage til en platform der ikke virker under Lipstick. Launcher sætter nu
+  `EGL_PLATFORM=wayland`, `HYBRIS_EGLPLATFORM=wayland`, `SDL_VIDEODRIVER=wayland` og
+  `SDL_VIDEO_FORCE_EGL=1`. Test uden reinstall: `EGL_PLATFORM=wayland /usr/bin/harbour-malmfeida`.
+  Launcher logger til `~/.local/share/malmfeida/launch.log` og kører java med
+  `-Djava.awt.headless=true`.
 - Mulige årsager hvis SDL fejler: sailjail-begrænsning på exec fra `/usr/share/...` (flyt evt.
   java til `/usr/bin`), manglende Wayland/EGL-tilladelse for appen, eller SDL3-videodriver.
 - Ydelse på Dimensity 7100: Mindustry er let; overvej `-Xmx2g` ved behov.
