@@ -359,3 +359,19 @@ Maven Central svarede HTTP 429 (rate limit) fra CI-runneren. Derfor ligger
 liblwjgl_opengles.so nu vendoret i rpm/ (sha1 fb6adca29f357b65d457d072e8c63a37bcdf8ad9,
 byte-identisk med den .sha1 Mindustry selv har i sin jar - se
 rpm/LWJGL-opengles-NOTICE.txt). fetch-runtime.sh henter den ikke længere.
+
+
+## Release 20 resultat: GLES-caps bygges nu, men SIGSEGV efter "Initialized SDL"
+
+R20 kørte GLES-grenen hela vejen igennem: liblwjgl_opengles.so loadede (vendoret
+i natives/), GLESCapabilities resolve-de alle gl*-funktioner via EGL-shimmen
+(glGetString -> 0x... ikke nil), og arc loggede "Initialized SDL-3.4.14 (wayland)
+/ LWJGL 3.4.3-snapshot". Derefter SIGSEGV (hs_err_pid48594) - præcis hvor skal
+ses i hs_err. Bemærk også kosmetisk "[LWJGL] [ERROR] Incompatible Java and native
+library versions" (java=3.4.3-snapshot vs vendoret native=3.4.3 release) - LWJGL
+logger det, men fortsætter.
+
+Diagnose-script forbedret: pålidelig hs_err-registrering (markør-fil før kørslen),
+crash-markører + sidste 20 linjer af run-log; on-device-check springer install over
+hvis ønsket version allerede er installeret. Scripts hentes friske fra branchen ved
+hver kørsel, så ingen ny release var nødvendig for dette.

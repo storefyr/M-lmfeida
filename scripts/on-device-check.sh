@@ -62,8 +62,9 @@ while :; do
     sleep 12
 done
 NAME=${URL##*/}
+INSTALLED=$(rpm -q harbour-malmfeida 2>/dev/null || echo 'ikke installeret')
 echo "Seneste RPM: ${NAME}"
-echo "Installeret nu: $(rpm -q harbour-malmfeida 2>/dev/null || echo 'ikke installeret')"
+echo "Installeret nu: ${INSTALLED}"
 
 echo "[2/5] Downloader ${NAME} ..."
 if ! fetch "$URL" "$TMP"; then
@@ -71,6 +72,9 @@ if ! fetch "$URL" "$TMP"; then
     exit 1
 fi
 
+if [ "$INSTALLED" = "${NAME%.rpm}" ]; then
+    echo "[3/5] Allerede installeret (${INSTALLED}) - springer install over."
+else
 echo "[3/5] Installerer/opdaterer harbour-malmfeida ..."
 if command -v devel-su >/dev/null 2>&1; then
     rc=1
@@ -95,6 +99,7 @@ if command -v devel-su >/dev/null 2>&1; then
 else
     echo "Advarsel: devel-su ikke fundet (Developer mode?). Manuel fallback:" >&2
     echo "  devel-su pkcon install-local -y --allow-untrusted $TMP" >&2
+fi
 fi
 
 echo

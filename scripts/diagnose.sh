@@ -3,6 +3,8 @@
 # fulde logs ligger i /tmp/malmfeida-run.log og ~/.local/share/malmfeida/launch.log
 LOG="$HOME/.local/share/malmfeida/launch.log"
 RUN=/tmp/malmfeida-run.log
+MARK=/tmp/malmfeida-diag-start
+touch "$MARK"
 
 echo "== rpm: $(rpm -q harbour-malmfeida 2>&1) =="
 
@@ -61,18 +63,23 @@ grep -n -E 'LWJGL|FATAL|Initialized SDL|\[eglshim\] eglQueryString|\[eglshim\] e
 echo "== hybris nøglelinjer =="
 grep -i -E 'wlegl|gralloc|fatal|assert|abort|native-egl|hybris-egl|advertise' "$RUN" 2>/dev/null | head -25
 
-echo "== hs_err (kun hvis nyere end denne kørsel) =="
-ERR=$(ls -t "$HOME"/hs_err_pid*.log 2>/dev/null | head -n 1)
-if [ -n "$ERR" ] && [ ! "$ERR" -nt "$RUN" ]; then
-    ERR=""
-fi
-if [ -n "$ERR" ]; then
-    echo "-- $ERR"
-    grep -m1 -A1 'Problematic frame' "$ERR"
-    sed -n '/^Native frames/,/^$/p' "$ERR" | head -8
-else
-    echo "(ingen ny hs_err - intet crash denne kørsel)"
-fi
+echo "== hs_err (nye siden denne kørsel) =="
+_found=0
+for ERR in $(ls "$HOME"/hs_err_pid*.log 2>/dev/null | sort); do
+    if [ "$ERR" -nt "$MARK" ]; then
+        _found=1
+        echo "-- $ERR"
+        grep -m1 -A3 'Problematic frame' "$ERR"
+        sed -n '/^Native frames/,/^$/p' "$ERR" | head -14
+    fi
+done
+[ "$_found" -eq 0 ] && echo "(ingen ny hs_err - intet crash denne kørsel)"
+
+echo "== crash-markører i run-log =="
+grep -m3 -E 'SIGSEGV|SIGABRT|Problematic frame|FATAL ERROR|No context is current|Incompatible' "$RUN" 2>/dev/null
+
+echo "== sidste 20 linjer af run-log =="
+tail -20 "$RUN" 2>/dev/null
 
 echo "== libwayland-egl =="
 _found=0
