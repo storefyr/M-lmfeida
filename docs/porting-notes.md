@@ -57,21 +57,26 @@ findes på SFOS (ren Wayland) og fik installationen til at fejle (exit 7). Løst
 `AutoReqProv: no` i spec'en (pakken er selvforsynende; AWT kører headless uden DISPLAY, så
 X11-bibliotekerne bruges ikke alligevel).
 
-## Løst (Release 8): GLES via LD_PRELOAD-shim (libeglshim.so)
+## Løst (Release 9): GLES via SDL_EGL_LIBRARY-shim (libeglshim.so)
 
 Root cause: arc's SDL-backend sætter aldrig `SDL_GL_CONTEXT_PROFILE_ES`, så SDL3 prøver at loade
-desktop-GL (`libGL.so.1`) — som ikke findes på SFOS — og fejler med "Could not initialize OpenGL /
-GLES library" (set i SDL3 `SDL_EGL_LoadLibraryInternal`). libhybris/libEGL på SFOS er GLES-only.
-Der findes ingen SDL3-env der tvinger ES-profile, så løsningen er en lille LD_PRELOAD-shim
-(`rpm/eglshim.c`, bygges med gcc i %build) der omdirigerer:
+desktop-GL (`libGL.so.1`) — findes ikke på SFOS — og fejler "Could not initialize OpenGL / GLES
+library". libhybris/libEGL er GLES-only (Mali). Ingen SDL3-env tvinger ES-profile.
+
+Løsning: `rpm/eglshim.c` (bygges med gcc i %build) er et komplet EGL-bibliotek der
+videresender alle `egl*` til rigtige `libEGL.so.1` (libhybris) via dlopen/dlsym, og rewriter kun:
 - `eglBindAPI(EGL_OPENGL_API)` → `EGL_OPENGL_ES_API`
 - `eglChooseConfig`: `EGL_RENDERABLE_TYPE`'s `EGL_OPENGL_BIT` → `ES2_BIT|ES3_BIT_KHR`
 - `eglCreateContext`: `EGL_CONTEXT_PROFILE_MASK` → ES-profile-bit
 
-Launcher sætter desuden `SDL_OPENGL_LIBRARY=<libGLESv2.so.2>` (så SDL's GL-lib load lykkes),
-`LD_PRELOAD=$DIR/libeglshim.so`, `MINDUSTRY_FORCE_WAYLAND=1`, `EGL_PLATFORM=wayland`,
-`HYBRIS_EGLPLATFORM=wayland`, `SDL_VIDEODRIVER=wayland`, `SDL_VIDEO_FORCE_EGL=1`.
-Test manuelt uden ny RPM: byg shim på enheden (gcc) eller vent på release.
+Vigtigt: SDL henter EGL-funktioner med `dlsym` på EGL-handlet, så `LD_PRELOAD` interponerer IKKE
+(verificeret på enhed: fejlen blev "eglChooseConfig: ingen configs" uden shim-effekt). Derfor
+sættes **`SDL_EGL_LIBRARY=$DIR/libeglshim.so`** (SDL3's `SDL_HINT_EGL_LIBRARY`), så SDL loader
+shimmen som EGL-bibliotek. `SDL_OPENGL_LIBRARY=<libGLESv2.so.2>` bruges stadig til GL-symboler.
+
+Launcher sætter også `MINDUSTRY_FORCE_WAYLAND=1` (arc tvinger ellers x11-hint på Linux),
+`EGL_PLATFORM=wayland`, `HYBRIS_EGLPLATFORM=wayland`, `SDL_VIDEODRIVER=wayland`,
+`SDL_VIDEO_FORCE_EGL=1`.
 
 ## Åbne punkter (valideres på enhed)
 
