@@ -185,3 +185,17 @@ så shimmens rewrite slog ikke igennem, og Mali svarede 0 (Kun ES understøttes)
 - `on-device-check.sh`: tydelige `=== KOPIÉR FRA HER ===` / `=== KOPIÉR TIL HER ===` markører
   (blank linje før) omkring diagnostik-outputtet.
 - `diagnose.sh`: libwayland-egl-tjek uden falsk "ikke fundet".
+
+## Release 12 resultat (spor på enhed): bind OK, eglCreateContext fejler med EGL_BAD_ATTRIBUTE
+
+`eglBindAPI(0x30a2 -> 0x30a0) -> 1` (virker nu). `eglCreateContext` får attributter
+`3098=<major> 30fb=<minor> 30fd=<profil>` (f.eks. `3098=4 30fb=5 30fd=4` for GL 4.5) og
+Mali svarer nil/EGL_BAD_ATTRIBUTE – ES findes kun op til 3.2, og SDL's valgte config kan
+være ES2-only.
+
+## Release 13
+
+- `eglshim.c eglCreateContext`: clampler EGL_CONTEXT_CLIENT_VERSION/MAJOR_VERSION til ES 3.2,
+  profil-maske → ES-bit; ved fejl: retry 1 uden profil-maske, retry 2 med egen ES3-config
+  (SURFACE_TYPE=WINDOW_BIT, RENDERABLE_TYPE=ES2|ES3). Spor for hvert forsøg.
+- `diagnose.sh`: viser alle `[eglshim]` context-forsøg (op til 60) + alle arc GL-forsøg.

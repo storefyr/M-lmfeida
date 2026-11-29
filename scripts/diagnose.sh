@@ -26,7 +26,10 @@ echo "== første fejl/resultat-linje =="
 grep -m1 -E '\[E\]|SdlError|SIGSEGV|Fatal|Error|Exception|Initialized SDL' "$RUN" 2>/dev/null
 
 echo "== eglshim (real EGL + bind/choose/context) =="
-grep -E '\[eglshim\] (ensure_real|real EGL|eglBindAPI|eglChooseConfig|eglCreateContext)' "$RUN" 2>/dev/null | head -20
+grep -E '\[eglshim\] (ensure_real|real EGL|eglBindAPI|eglChooseConfig|eglCreateContext)' "$RUN" 2>/dev/null | head -60
+
+echo "== alle GL-forsøg fra arc =="
+grep -E 'Failed to initialize OpenGL|Initialized SDL' "$RUN" 2>/dev/null | head -20
 
 echo "== eglGetProcAddress-kald via shim (unikke) =="
 grep -o 'eglGetProcAddress([^)]*)' "$RUN" 2>/dev/null | sort -u | head -15
