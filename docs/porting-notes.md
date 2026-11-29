@@ -125,3 +125,28 @@ Vigtigste spor:
 - Ydelse på Dimensity 7100: Mindustry er let; overvej `-Xmx2g` ved behov.
 - Opdatering af upstream: bumpe `mindustry_build` i spec + `MINDUSTRY_BUILD` i workflows;
   `Version:` følger upstream-tag (v160.8).
+
+## libhybris wayland-kæde ved eglCreateWindowSurface (kildeanalyse) + Release 10 rettelser
+
+SIGSEGV (Release 9, hs_err pid 12044) i `libEGL.so.1+0x33b4 eglCreateWindowSurface+0x84`
+fra SDL3 `SDL_CreateWindow`; de anonyme frames over libEGL er hybris' genererede trampoliner.
+
+Kæde i libhybris (`hybris/egl/`): `egl.c:eglCreateWindowSurface` -> `ws_CreateWindow` ->
+`eglplatform_wayland.cpp:waylandws_CreateWindow` ->
+`new WaylandNativeWindow((struct wl_egl_window*)win, wdpy->wl_dpy, wdpy->wlegl)` ->
+Mali-EGL via trampoline. `wlegl` er `android_wlegl`-globalen fra wl_registry (bundet under
+`eglInitialize`; mangler den, abort'er hybris med "Fatal: the server doesn't advertise the
+android_wlegl global!"). SDL3 laver selv `wl_egl_window` via libwayland-egl og kalder
+`SDL_EGL_CreateSurface(..., data->egl_window)`; `SDL_waylandopengles.c` kalder
+`SDL_EGL_LoadLibrary(..., wl_display, EGL_PLATFORM_WAYLAND_KHR)` (hybris understøtter
+`EGL_PLATFORM_WAYLAND_KHR` -> ws "wayland", samme som `EGL_PLATFORM=wayland`).
+
+Release 10 rettelser:
+
+- `eglshim.c`: `eglCreateWindowSurface` havde forkert signatur (3 arg – `win` blev
+  videresendt på `attrib_list`-pladsen) – nu 4 arg; tilføjet `eglCreatePlatformWindowSurface`.
+- `scripts/diagnose.sh`: `timeout` findes ikke på SFOS (exit=127) – nu background+sleep+kill;
+  ekstra grep efter hybris/wlegl/gralloc/wayland + `ls /usr/lib64/libwayland*` (tjek for
+  libwayland-egl, som SDL3 skal bruge til wl_egl_window) + egl/hybris-linjer fra hs_err.
+  HYBRIS_TRACE skelner: crash før `native-egl: eglCreateWindowSurface` = i
+  WaylandNativeWindow-ctor/gralloc; crash efter = i Mali-EGL.

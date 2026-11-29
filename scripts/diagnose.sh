@@ -29,15 +29,30 @@ echo "== java exec-test (tjekker om sailjail blokerer exec fra /usr/share) =="
 echo "java -version exit=$?"
 
 echo "== kører spillet maks 25s med HYBRIS_DEBUG=1 HYBRIS_TRACE=1 =="
-HYBRIS_DEBUG=1 HYBRIS_TRACE=1 timeout 25 /usr/bin/harbour-malmfeida >"$RUN" 2>&1
+# NB: 'timeout' findes ikke på SFOS - brug background + sleep + kill (busybox-venligt)
+HYBRIS_DEBUG=1 HYBRIS_TRACE=1 /usr/bin/harbour-malmfeida >"$RUN" 2>&1 &
+PID=$!
+i=0
+while [ $i -lt 25 ]; do
+    kill -0 "$PID" 2>/dev/null || break
+    sleep 1
+    i=$((i + 1))
+done
+kill "$PID" 2>/dev/null
+for p in $(ps | grep '[M]industry.jar' | awk '{print $1}'); do
+    kill "$p" 2>/dev/null
+done
+wait "$PID" 2>/dev/null
 echo "exit=$?"
 echo "-- run-log (tail 50) --"
 tail -50 "$RUN"
 echo "-- nøglelinjer --"
 grep -i -m40 -E 'permission denied|not permitted|sailjail|could not initialize|no such file|egl|sdl|fatal|exception|error' "$RUN" 2>/dev/null
+echo "-- hybris/wayland-linjer (maks 100) --"
+grep -i -m100 -E 'hybris|wlegl|gralloc|wl_buffer|wl_display|registry|global|mali|wayland|dlopen' "$RUN" 2>/dev/null
 
-echo "== GL/EGL-libs =="
-ls /usr/lib64/libGLES* /usr/lib64/libEGL* /usr/lib64/libhybris/ /usr/lib/libhybris/ 2>/dev/null
+echo "== GL/EGL/wayland-libs =="
+ls /usr/lib64/libGLES* /usr/lib64/libEGL* /usr/lib64/libwayland* /usr/lib/libhybris/ /usr/lib64/libhybris/ 2>/dev/null
 
 echo "== seneste hs_err =="
 ERR=$(ls -t "$HOME"/hs_err_pid*.log 2>/dev/null | head -n 1)
@@ -45,6 +60,8 @@ if [ -n "$ERR" ]; then
     echo "-- $ERR --"
     grep -m1 -A3 'Problematic frame' "$ERR"
     sed -n '/^Native frames/,/^$/p' "$ERR" | head -25
+    echo "-- egl/hybris/sdl/mali-linjer i hs_err --"
+    grep -i -m30 -E 'egl|hybris|sdl|mali|wayland' "$ERR"
 fi
 
 echo "== launch.log tail =="
