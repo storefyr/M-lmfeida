@@ -79,7 +79,7 @@ FWD(b8, eglDestroySurface, (vp a, vp b), (a, b))
 
 FWD(b8, eglSwapBuffers, (vp a, vp b), (a, b))
 FWD(b8, eglSwapInterval, (vp a, i32 b), (a, b))
-FWD(const char *, eglQueryString, (vp a, i32 b), (a, b))
+
 FWD(b8, eglGetConfigAttrib, (vp a, vp b, i32 c, i32 *d), (a, b, c, d))
 FWD(b8, eglWaitNative, (i32 a), (a))
 FWD(b8, eglWaitGL, (void), ())
@@ -104,6 +104,15 @@ FWD(b8, eglBindTexImage, (vp a, vp b, i32 c, i32 d), (a, b, c, d))
 FWD(b8, eglReleaseTexImage, (vp a, vp b, i32 c), (a, b, c))
 FWD(b8, eglSwapBuffersWithDamageKHR, (vp a, vp b, i32 *c, i32 d), (a, b, c, d))
 FWD(b8, eglSetSwapRectangleANDROID, (vp a, vp b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h), (a, b, c, d, e, f, g, h))
+
+const char *eglQueryString(vp d, i32 name){
+    static const char *(*real_fn)(vp, i32);
+    if(!real_fn){ ensure_real(); if(real_egl) real_fn = (const char *(*)(vp, i32))dlsym(real_egl, "eglQueryString"); }
+    const char *r = real_fn ? real_fn(d, name) : NULL;
+    if(shim_dbg() && (name == 0x3053 || name == 0x308D || name == 0x3055))
+        fprintf(stderr, "[eglshim] eglQueryString(0x%x) -> %.150s\n", name, r ? r : "(null)");
+    return r;
+}
 
 b8 eglMakeCurrent(vp d, vp draw, vp read, vp ctx){
     static b8 (*real_fn)(vp, vp, vp, vp);

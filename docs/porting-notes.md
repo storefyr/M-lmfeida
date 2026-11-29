@@ -263,3 +263,19 @@ skills desktop-GL-caps ikke med ES-konteksten → glGetString==0 → abort.
 
 - launcher sætter `SDL_OPENGL_ES_DRIVER=1`, så arc bruger GLES.createCapabilities +
   SdlGLESProvider (org.lwjgl.opengles), som passer til vores ES3-kontekst.
+
+## Release 17 resultat: stadig SdlGLProvider (desktop-GL) - SDL_OPENGL_ES_DRIVER flippede ikke grenen
+
+Bytecode-dekompilering af Mindustry-BE-Desktop-28069.jar viser: i SdlApplication.init er
+GLES-vs-desktop-GL-valget `local1 = config.useAngle && OS.isWindows` (kun ANGLE/Windows);
+på Linux tages altid `GL.create(SDLVideo::SDL_GL_GetProcAddress); GL.createCapabilities();
+SdlGLProvider` (org.lwjgl.opengl). Env SDL_OPENGL_ES_DRIVER er kun et SDL-hint, som arc
+selv sætter på Windows. FATAL "No context is current or a function that is not available"
+kommer fra LWJGL Checks (caps.glGetString==0 eller caps==null i 3.4.3-snapshot).
+
+## Release 18: dybere spor
+
+- shim logger eglQueryString(EGL_VERSION/EGL_CLIENT_APIS/EGL_EXTENSIONS) for at se hvad
+  SDL/LWJGL ser (is_egl_15 afgør rækkefølgen i SDL_EGL_GetProcAddressInternal).
+- diagnose.sh viser ordnet spor (LWJGL-linjer, eglshim, FATAL) så vi ser hvad der sker lige
+  før fejlen.

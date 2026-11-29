@@ -46,6 +46,9 @@ grep -E '\[eglshim\] eglGetProcAddress\((glGetString|glGetIntegerv|glGetError|gl
 echo "== java/LWJGL-stack ved fatal =="
 grep -B2 -A20 -E 'FATAL ERROR|GLEW|ArcRuntimeException|ExceptionInInitializer' "$RUN" 2>/dev/null | head -40
 
+echo "== ordnet spor (LWJGL + eglshim + fatal) =="
+grep -n -E 'LWJGL|FATAL|Initialized SDL|\[eglshim\] eglQueryString|\[eglshim\] eglGetProcAddress\(glGetString\)|\[eglshim\] eglMakeCurrent|\[eglshim\] eglCreateContext' "$RUN" 2>/dev/null | head -50
+
 echo "== hybris nøglelinjer =="
 grep -i -E 'wlegl|gralloc|fatal|assert|abort|native-egl|hybris-egl|advertise' "$RUN" 2>/dev/null | head -25
 
