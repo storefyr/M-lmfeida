@@ -249,3 +249,17 @@ tilsyneladende ikke gl*-symboler her). arc backend-sdl3 kalder ellers
 - shim `eglGetProcAddress`: fallback for `gl*`-navne → dlsym direkte i
   /usr/lib64/libGLESv2.so.2 (så caps aldrig får NULL for core GLES-funktioner).
 - diagnose.sh: viser resultatet for glGetString/glGetIntegerv/glGetError m.fl.
+
+## Release 16 resultat: glGetString løses nu (ikke NULL), men arc valgte DESKTOP-GL LWJGL-sti
+
+Spor: `eglGetProcAddress(glGetString) -> 0x...` (ikke nil) og `eglMakeCurrent -> 1`, men
+stadig FATAL i `SdlGLProvider.glGetString` → LWJGL `GL11C.glGetString`. Bytecode-inspektion
+af Mindustry-BE-Desktop-28069.jar viser at `SdlApplication` vælger mellem
+`org.lwjgl.opengl.GL`+`SdlGLProvider` (desktop) og `org.lwjgl.opengles.GLES`+`SdlGLESProvider`
+via env-flaget `SDL_OPENGL_ES_DRIVER` (sammen med SDL_VIDEO_FORCE_EGL). På ren ES (Mali)
+skills desktop-GL-caps ikke med ES-konteksten → glGetString==0 → abort.
+
+## Release 17
+
+- launcher sætter `SDL_OPENGL_ES_DRIVER=1`, så arc bruger GLES.createCapabilities +
+  SdlGLESProvider (org.lwjgl.opengles), som passer til vores ES3-kontekst.

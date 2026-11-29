@@ -6,6 +6,9 @@ export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
 export EGL_PLATFORM="${EGL_PLATFORM:-wayland}"
 export HYBRIS_EGLPLATFORM="${HYBRIS_EGLPLATFORM:-wayland}"
 export SDL_VIDEO_FORCE_EGL=1
+# arc's SDL3-backend vælger LWJGL GLES-provider (SdlGLESProvider) i stedet for desktop-GL
+# når dette flag er sat - nødvendigt fordi libhybris/Mali kun har OpenGL ES
+export SDL_OPENGL_ES_DRIVER=1
 export MINDUSTRY_FORCE_WAYLAND=1
 export SDL_EGL_LIBRARY="$DIR/libeglshim.so"
 # shim har soname libEGL.so.1, så selv dlopen("libEGL.so.1") rammer shimmen
