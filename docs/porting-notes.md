@@ -150,3 +150,23 @@ Release 10 rettelser:
   libwayland-egl, som SDL3 skal bruge til wl_egl_window) + egl/hybris-linjer fra hs_err.
   HYBRIS_TRACE skelner: crash før `native-egl: eglCreateWindowSurface` = i
   WaylandNativeWindow-ctor/gralloc; crash efter = i Mali-EGL.
+
+## Release 10 resultat: "Could not bind EGL API" (fremskridt: eglCreateWindowSurface OK nu)
+
+Med 4-arg shim kom kørslen forbi SDL_CreateWindow/eglCreateWindowSurface (ingen SIGSEGV),
+men `SDL_GL_CreateContext` fejler nu med "Could not bind EGL API" for alle GL-versioner
+(arc sætter på Linux profil COMPATIBILITY, så SDL3 kalder `eglBindAPI(EGL_OPENGL_API)`;
+Mali/libhybris understøtter kun ES). arc-kilde (`SdlApplication.init`): profil sættes til
+CORE kun på mac/coreProfile, ellers COMPATIBILITY; `config.glVersions` prøves i rækkefølge.
+
+## Release 11: bulletproof shim + spor
+
+- shim bygges nu med `-Wl,-soname,libEGL.so.1` og lægges i `LD_PRELOAD` (launcheren) – så
+  rammer selv `dlopen("libEGL.so.1")`/default-EGL shimmen; `SDL_EGL_LIBRARY` sættes stadig.
+  `ensure_real()` loader rigtig libEGL via absolutte stier (/usr/lib64/libEGL.so.1 først) og
+  tjekker at den ikke er shimmen selv (rekursionsguard).
+- shimmens `eglGetProcAddress` returnerer nu vores egne wraps for
+  eglBindAPI/eglChooseConfig/eglCreateContext/eglCreateWindowSurface/eglCreatePlatformWindowSurface
+  (SDL3 bruger eglGetProcAddress først ved EGL>=1.5), resten forwards.
+- `EGLSHIM_DEBUG=1` logger alle shim-kald (inkl. attribs ved eglCreateContext) til stderr;
+  diagnose.sh sætter det og grepper `[eglshim]`.

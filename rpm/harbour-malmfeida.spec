@@ -2,7 +2,7 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        10%{?dist}
+Release:        11%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
@@ -26,7 +26,7 @@ Spillet gemmer data i ~/.local/share/malmfeida (MINDUSTRY_DATA_DIR).
 %prep
 
 %build
-gcc -shared -fPIC -O2 -o eglshim.so %{SOURCE5} -ldl
+gcc -shared -fPIC -O2 -Wall -Wl,-soname,libEGL.so.1 -o eglshim.so %{SOURCE5} -ldl
 
 %install
 install -D -m 0644 %{SOURCE0} %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar

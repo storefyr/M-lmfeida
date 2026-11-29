@@ -1,5 +1,8 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 typedef void *vp;
 typedef int i32;
@@ -17,23 +20,53 @@ typedef unsigned char b8;
 #define EGL_CONTEXT_PROFILE_MASK_KHR 0x30FD
 #define EGL_CONTEXT_OPENGL_ES_PROFILE_BIT_KHR 0x0004
 
+b8 eglBindAPI(u32 api);
+vp eglChooseConfig(vp display, const i32 *attribs, vp configs, i32 size, i32 *num);
+vp eglCreateContext(vp display, vp config, vp share, const i32 *attribs);
+vp eglCreateWindowSurface(vp d, vp c, vp w, const i32 *a);
+vp eglCreatePlatformWindowSurface(vp d, vp c, vp w, const i64 *a);
+
 static vp real_egl;
+static int dbg = -1;
+
+static int shim_dbg(void){
+    if(dbg < 0) dbg = getenv("EGLSHIM_DEBUG") ? 1 : 0;
+    return dbg;
+}
 
 static void ensure_real(void){
-    if(!real_egl) real_egl = dlopen("libEGL.so.1", RTLD_NOW | RTLD_LOCAL);
+    if(real_egl) return;
+    static const char *paths[] = {
+        "/usr/lib64/libEGL.so.1",
+        "/usr/lib/libEGL.so.1",
+        "/usr/lib64/libhybris/libEGL.so.1",
+        "libEGL.so.1",
+        NULL
+    };
+    for(int i = 0; paths[i]; i++){
+        vp h = dlopen(paths[i], RTLD_NOW | RTLD_LOCAL);
+        if(!h) continue;
+        if(dlsym(h, "eglChooseConfig") == (vp)&eglChooseConfig){
+            if(shim_dbg()) fprintf(stderr, "[eglshim] ensure_real: %s er shim selv - springer over\n", paths[i]);
+            continue;
+        }
+        real_egl = h;
+        if(shim_dbg()) fprintf(stderr, "[eglshim] real EGL = %s (%p)\n", paths[i], h);
+        return;
+    }
+    if(shim_dbg()) fprintf(stderr, "[eglshim] ensure_real: fandt IKKE rigtig libEGL!\n");
 }
 
 #define FWD(ret, name, proto, callargs) \
     static ret (*real_##name) proto; \
     ret name proto { \
-        if(!real_##name){ ensure_real(); real_##name = (ret (*) proto) dlsym(real_egl, #name); } \
-        return real_##name callargs; \
+        if(!real_##name){ ensure_real(); if(real_egl) real_##name = (ret (*) proto) dlsym(real_egl, #name); } \
+        return real_##name ? real_##name callargs : (ret)0; \
     }
 
 FWD(vp, eglGetDisplay, (vp a), (a))
 FWD(b8, eglInitialize, (vp a, i32 *b, i32 *c), (a, b, c))
 FWD(b8, eglTerminate, (vp a), (a))
-FWD(vp, eglGetProcAddress, (const char *a), (a))
 FWD(b8, eglDestroyContext, (vp a, vp b), (a, b))
 FWD(vp, eglCreatePbufferSurface, (vp a, vp b, const i32 *c), (a, b, c))
 FWD(vp, eglCreateWindowSurface, (vp a, vp b, vp c, const i32 *d), (a, b, c, d))
@@ -68,16 +101,34 @@ FWD(b8, eglReleaseTexImage, (vp a, vp b, i32 c), (a, b, c))
 FWD(b8, eglSwapBuffersWithDamageKHR, (vp a, vp b, i32 *c, i32 d), (a, b, c, d))
 FWD(b8, eglSetSwapRectangleANDROID, (vp a, vp b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h), (a, b, c, d, e, f, g, h))
 
-b8 eglBindAPI(u32 api){
-    static b8 (*real_fn)(u32);
-    if(!real_fn){ ensure_real(); real_fn = (b8 (*)(u32)) dlsym(real_egl, "eglBindAPI"); }
-    if(api == EGL_OPENGL_API) api = EGL_OPENGL_ES_API;
-    return real_fn(api);
+vp eglGetProcAddress(const char *name){
+    ensure_real();
+    if(name){
+        if(!strcmp(name, "eglBindAPI")) return (vp)&eglBindAPI;
+        if(!strcmp(name, "eglChooseConfig")) return (vp)&eglChooseConfig;
+        if(!strcmp(name, "eglCreateContext")) return (vp)&eglCreateContext;
+        if(!strcmp(name, "eglCreateWindowSurface")) return (vp)&eglCreateWindowSurface;
+        if(!strcmp(name, "eglCreatePlatformWindowSurface")) return (vp)&eglCreatePlatformWindowSurface;
+    }
+    static vp (*real_gpa)(const char *);
+    if(!real_gpa && real_egl) real_gpa = (vp (*)(const char *))dlsym(real_egl, "eglGetProcAddress");
+    vp r = real_gpa ? real_gpa(name) : NULL;
+    if(shim_dbg()) fprintf(stderr, "[eglshim] eglGetProcAddress(%s) -> %p\n", name ? name : "(null)", r);
+    return r;
 }
 
-b8 eglChooseConfig(vp display, const i32 *attribs, vp configs, i32 size, i32 *num){
-    static b8 (*real_fn)(vp, const i32 *, vp, i32, i32 *);
-    if(!real_fn){ ensure_real(); real_fn = (b8 (*)(vp, const i32 *, vp, i32, i32 *)) dlsym(real_egl, "eglChooseConfig"); }
+b8 eglBindAPI(u32 api){
+    static b8 (*real_fn)(u32);
+    if(!real_fn){ ensure_real(); if(real_egl) real_fn = (b8 (*)(u32))dlsym(real_egl, "eglBindAPI"); }
+    if(api == EGL_OPENGL_API) api = EGL_OPENGL_ES_API;
+    b8 r = real_fn ? real_fn(api) : 0;
+    if(shim_dbg()) fprintf(stderr, "[eglshim] eglBindAPI(0x%x) -> %d\n", api, r);
+    return r;
+}
+
+vp eglChooseConfig(vp display, const i32 *attribs, vp configs, i32 size, i32 *num){
+    static vp (*real_fn)(vp, const i32 *, vp, i32, i32 *);
+    if(!real_fn){ ensure_real(); if(real_egl) real_fn = (vp (*)(vp, const i32 *, vp, i32, i32 *))dlsym(real_egl, "eglChooseConfig"); }
     i32 buf[64];
     if(attribs){
         int i, j = 0;
@@ -91,12 +142,14 @@ b8 eglChooseConfig(vp display, const i32 *attribs, vp configs, i32 size, i32 *nu
         buf[j] = EGL_NONE;
         attribs = buf;
     }
-    return real_fn(display, attribs, configs, size, num);
+    vp r = real_fn ? real_fn(display, attribs, configs, size, num) : NULL;
+    if(shim_dbg()) fprintf(stderr, "[eglshim] eglChooseConfig -> %p num=%d\n", r, num ? *num : -1);
+    return r;
 }
 
 vp eglCreateContext(vp display, vp config, vp share, const i32 *attribs){
     static vp (*real_fn)(vp, vp, vp, const i32 *);
-    if(!real_fn){ ensure_real(); real_fn = (vp (*)(vp, vp, vp, const i32 *)) dlsym(real_egl, "eglCreateContext"); }
+    if(!real_fn){ ensure_real(); if(real_egl) real_fn = (vp (*)(vp, vp, vp, const i32 *))dlsym(real_egl, "eglCreateContext"); }
     i32 buf[64];
     if(attribs){
         int i, j = 0;
@@ -110,5 +163,12 @@ vp eglCreateContext(vp display, vp config, vp share, const i32 *attribs){
         buf[j] = EGL_NONE;
         attribs = buf;
     }
-    return real_fn(display, config, share, attribs);
+    if(shim_dbg()){
+        fprintf(stderr, "[eglshim] eglCreateContext attribs:");
+        for(int i = 0; attribs && attribs[i] != EGL_NONE; i += 2) fprintf(stderr, " %x=%x", attribs[i], attribs[i+1]);
+        fprintf(stderr, "\n");
+    }
+    vp r = real_fn ? real_fn(display, config, share, attribs) : NULL;
+    if(shim_dbg()) fprintf(stderr, "[eglshim] eglCreateContext -> %p\n", r);
+    return r;
 }

@@ -30,7 +30,7 @@ echo "java -version exit=$?"
 
 echo "== kører spillet maks 25s med HYBRIS_DEBUG=1 HYBRIS_TRACE=1 =="
 # NB: 'timeout' findes ikke på SFOS - brug background + sleep + kill (busybox-venligt)
-HYBRIS_DEBUG=1 HYBRIS_TRACE=1 /usr/bin/harbour-malmfeida >"$RUN" 2>&1 &
+HYBRIS_DEBUG=1 HYBRIS_TRACE=1 EGLSHIM_DEBUG=1 /usr/bin/harbour-malmfeida >"$RUN" 2>&1 &
 PID=$!
 i=0
 while [ $i -lt 25 ]; do
@@ -48,6 +48,8 @@ echo "-- run-log (tail 50) --"
 tail -50 "$RUN"
 echo "-- nøglelinjer --"
 grep -i -m40 -E 'permission denied|not permitted|sailjail|could not initialize|no such file|egl|sdl|fatal|exception|error' "$RUN" 2>/dev/null
+echo "-- eglshim-spor --"
+grep -m40 '\[eglshim\]' "$RUN" 2>/dev/null
 echo "-- hybris/wayland-linjer (maks 100) --"
 grep -i -m100 -E 'hybris|wlegl|gralloc|wl_buffer|wl_display|registry|global|mali|wayland|dlopen' "$RUN" 2>/dev/null
 
