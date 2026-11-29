@@ -59,11 +59,12 @@ X11-bibliotekerne bruges ikke alligevel).
 
 ## Åbne punkter (valideres på enhed)
 
-- Første kørsel af `java -jar` under sailjail: tjek at Wayland/EGL-tilladelser er OK
-  (native apps får normalt adgang). Hvis SDL ikke kan oprette vindue: prøv
-  `SDL_VIDEODRIVER=wayland` eksplicit (sættes allerede af launcher) og tjek
-  `journalctl --user` / `~/.local/share/malmfeida` for logs.
-- Ydelse på Dimensity 7100: Mindustry er let; forvent fin körsel. Hvis ikke, overvej
-  `-Xmx1g` i launcher.
+- Spillet starter ikke fra ikonet: launcher logger nu til `~/.local/share/malmfeida/launch.log`
+  (også ved grid-launch) og kører java med `-Djava.awt.headless=true`. Diagnostik:
+  `cat ~/.local/share/malmfeida/launch.log`, `/usr/bin/harbour-malmfeida` fra terminal,
+  `rpm -q harbour-malmfeida`, env (`WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`).
+- Mulige årsager hvis SDL fejler: sailjail-begrænsning på exec fra `/usr/share/...` (flyt evt.
+  java til `/usr/bin`), manglende Wayland/EGL-tilladelse for appen, eller SDL3-videodriver.
+- Ydelse på Dimensity 7100: Mindustry er let; overvej `-Xmx2g` ved behov.
 - Opdatering af upstream: bumpe `mindustry_build` i spec + `MINDUSTRY_BUILD` i workflows;
   `Version:` følger upstream-tag (v160.8).
