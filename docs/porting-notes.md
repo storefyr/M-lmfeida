@@ -578,3 +578,12 @@ men første overlovede native (glUniform1fv(int,int,float[],int)) fejlede.
 parameterdelen mellem '(' og ')' -> `..._glUniform1fv__II_3FI`.
 Fix i gen-sdl-jni.py: mangle kun desc[1:index(')')]. Verificeret i R33-RPM:
 `__II_3FI`, `__IIZLjava_nio_FloatBuffer_2` etc., 283 exports.
+
+## R33 resultat + R34 diagnostik - spillet lukker selv ned efter load
+
+R33 på enheden kørte fejlfrit igennem SDL/EGL/GL/shadere ([GL] OpenGL ES 3.2
+Mali-G610, Using OpenGL 3 API, [JAVA], [RAM]) — men processen afsluttede selv
+med exit=0 kort efter [RAM] (2-10 s; fra app-rækken sås kun lipsticks cover).
+Ingen hs_err, ingen [E] -> SDL_EVENT_QUIT postet under load (loop() stopper kun
+sådan). R34: SDL_PollEvent-wrapperen logger nu QUIT (0x100)/WINDOW (0x200)
+events som "[sdl] event type=..." for at se hvad der lukker vinduet.
