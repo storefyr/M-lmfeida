@@ -481,3 +481,26 @@ trukket ind.
 Verificeret i RPM (manuelt zstd+cpio+zip parse): libsdl-arcarm64.so i fat-jar
 er ELF64 AArch64 med `NEEDED libSDL2-2.0.so.0`; x64 libSDL2.so stadig exclud'ed;
 libeglshim.so/libglshim.so/libSDL2.so-symlink + ELF-launcher alle med.
+
+## R27 - eglQueryAPI manglede i eglshim (SDL2's SDL_EGL_LoadLibrary)
+
+R26 på enheden: `SdlError: Could not retrieve EGL function eglQueryAPI` ved
+SDL_CreateWindow (SdlApplication.java:147). Launcher sætter
+SDL_EGL_LIBRARY=$DIR/libeglshim.so, så SDL2 dlopen'er vores shim og dlsym'er
+20 kerne-EGL-funktioner (SDL_egl.c LOAD_FUNC-listen) — shimmet eksporterede
+kun et udvalg; eglQueryAPI manglede. Ingen [eglshim]-loglinjer fordi fejlen
+sker ved dlsym før noget shim-kald.
+
+Fix: eglshim.c eksporterer nu hele EGL 1.5-kernen (53 egl*-symboler) inkl.
+eglQueryAPI, eglGetConfigs, eglQuerySurface/Context, eglGetCurrentContext/
+Display, eglWaitClient, eglReleaseThread, eglCreatePixmapSurface, eglCopyBuffers,
+eglCreate/DestroyImage, eglCreatePlatformPixmapSurface. Verificeret i RPM:
+alle SDL2's LOAD_FUNC-krav til stede.
+
+## CI: release.yml blev ét job
+
+To jobs med upload-artifact -> download-artifact gav race: download fandt 0
+artefakter lige efter upload, releasen blev tom (R27 første forsøg). Nu bygger
+og uploader samme job direkte til releasen (permissions: contents: write).
+Bemærk: force-push af eksisterende tag udløste ikke altid et nyt push-run;
+slet + gen-push af tagget virker.
