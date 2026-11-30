@@ -568,3 +568,13 @@ S0032 — arc prepræfixer `out vec4 fragColor;` uden precision før
 Fix: patch-cp-str.py udvider nu også cp-strengen " vec4 fragColor;\n" til
 " lowp vec4 fragColor;\n" (eksplicit precision). \n-escape dekodes i scriptet.
 Verificeret lokalt: cp 213 = lowp-variant, jar intakt.
+
+## R33 - UnsatisfiedLinkError på overlovede natives (forkert JNI long-name)
+
+R32 på enheden: shadere kompilerede nu (R31's 300 es + lowp fragColor virkede),
+men første overlovede native (glUniform1fv(int,int,float[],int)) fejlede.
+Årsag: vores jni_desc_mangle inkluderede returtypen -> symbol
+`..._glUniform1fv__II_3FIV`, men HotSpot's long_jni_name mapper KUN
+parameterdelen mellem '(' og ')' -> `..._glUniform1fv__II_3FI`.
+Fix i gen-sdl-jni.py: mangle kun desc[1:index(')')]. Verificeret i R33-RPM:
+`__II_3FI`, `__IIZLjava_nio_FloatBuffer_2` etc., 283 exports.
