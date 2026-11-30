@@ -8,7 +8,7 @@ on:
 
 env:
   SFOS_VERSION: '5.0.0.43'
-  MINDUSTRY_BUILD: '28069'
+  MINDUSTRY_TAG: 'v160.8'
 
 jobs:
   build-rpm-aarch64:
@@ -17,8 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Hent Mindustry desktop-JAR + OpenJDK 17 JRE ned i rpm/
-        run: ./scripts/fetch-runtime.sh ${{ env.MINDUSTRY_BUILD }} rpm
+      - name: Hent stabil Mindustry ${MINDUSTRY_TAG} + OpenJDK 17 JRE ned i rpm/
+        run: ./scripts/fetch-runtime.sh ${{ env.MINDUSTRY_TAG }} rpm
 
       - name: Build RPM with Sailfish SDK
         run: |

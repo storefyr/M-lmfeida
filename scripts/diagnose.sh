@@ -33,17 +33,19 @@ grep -E '\[E\]|Exception|Caused by' "$RUN" 2>/dev/null | head -25
 echo "== eglshim (real EGL + bind/choose/context) =="
 grep -E '\[eglshim\] (ensure_real|real EGL|eglBindAPI|eglChooseConfig|eglCreateContext)' "$RUN" 2>/dev/null | head -60
 
+echo "== glshim (libGL.so.1 -> GLES) =="
+grep -E '\[glshim\]' "$RUN" 2>/dev/null | head -10
+ls -la /usr/share/harbour-malmfeida/*.so 2>/dev/null
+
 echo "== alle GL-forsøg fra arc =="
 grep -E 'Failed to initialize OpenGL|Initialized SDL' "$RUN" 2>/dev/null | head -20
 
-echo "== GL/LWJGL markører (GLES-patch aktiv? renderer?) =="
-grep -E 'OpenGL ES|GLES|GL30|No context is current|LWJGL|\[Core\]' "$RUN" 2>/dev/null | head -20
+echo "== GL markører (renderer, GLES, fejl) =="
+grep -E 'OpenGL ES|GLES|GL30|No context is current|LWJGL|GLEW|\[GL\]|\[Core\]' "$RUN" 2>/dev/null | head -20
 
 echo "== LWJGL native load-fejl (fuld årsag) =="
 grep -B2 -A25 'Failed to load a library' "$RUN" 2>/dev/null | head -40
 
-echo "== natives i pakken =="
-ls -la /usr/share/harbour-malmfeida/natives 2>/dev/null || echo "mappen findes ikke"
 
 echo "== eglMakeCurrent-spor =="
 grep '\[eglshim\] eglMakeCurrent' "$RUN" 2>/dev/null | head -10

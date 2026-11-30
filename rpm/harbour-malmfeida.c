@@ -58,14 +58,18 @@ int main(int argc, char **argv)
     if (!getenv("SDL_AUDIODRIVER"))     setenv("SDL_AUDIODRIVER", "pulseaudio", 1);
     if (!getenv("EGL_PLATFORM"))        setenv("EGL_PLATFORM", "wayland", 1);
     if (!getenv("HYBRIS_EGLPLATFORM"))  setenv("HYBRIS_EGLPLATFORM", "wayland", 1);
-    setenv("SDL_VIDEO_FORCE_EGL", "1", 1);
-    setenv("SDL_OPENGL_ES_DRIVER", "1", 1);
+    setenv("SDL_VIDEO_WAYLAND_ALLOW_EGL", "1", 1);
     setenv("MINDUSTRY_FORCE_WAYLAND", "1", 1);
     setenv("MINDUSTRY_DATA_DIR", datadir, 1);
+    /* SDL3-variabler (bruges hvis vi går tilbage til BE-build): harmløse under SDL2 */
+    setenv("SDL_VIDEO_FORCE_EGL", "1", 1);
+    setenv("SDL_OPENGL_ES_DRIVER", "1", 1);
     setenv("SDL_EGL_LIBRARY", DIR "/libeglshim.so", 1);
 
+    /* libglshim (libGL.so.1 -> GLES) først, så libeglshim (libEGL.so.1);
+     * begge har samme soname som deres mål, så dlopen også rammer dem */
     char preload[1024];
-    snprintf(preload, sizeof(preload), "%s/libeglshim.so%s%s", DIR,
+    snprintf(preload, sizeof(preload), "%s/libglshim.so:%s/libeglshim.so%s%s", DIR, DIR,
              getenv("LD_PRELOAD") ? ":" : "", ENV("LD_PRELOAD"));
     setenv("LD_PRELOAD", preload, 1);
 
@@ -100,15 +104,13 @@ int main(int argc, char **argv)
         if (pipefd[1] > STDERR_FILENO)
             close(pipefd[1]);
 
-        char libpath[600], errfile[640];
-        snprintf(libpath, sizeof(libpath), "-Dorg.lwjgl.librarypath=%s/natives", DIR);
+        char errfile[640];
         snprintf(errfile, sizeof(errfile), "-XX:ErrorFile=%s/hs_err_pid%%p.log", datadir);
 
         char *jargs[20];
         int n = 0;
         jargs[n++] = (char *)DIR "/jre/bin/java";
         jargs[n++] = (char *)"-Djava.awt.headless=true";
-        jargs[n++] = libpath;
         jargs[n++] = errfile;
         jargs[n++] = (char *)"-jar";
         jargs[n++] = (char *)DIR "/Mindustry.jar";

@@ -410,3 +410,32 @@ som /usr/bin/harbour-malmfeida (ELF). Samme logik som før: env (wayland/EGL/shi
 LD_PRELOAD), ulimit -c 0, java i egen session (setsid) med trap der SIGKILL'er java
 ved TERM/INT/HUP (undgår exit-crash i libhybris), tee af output til launch.log.
 Shell-scriptet rpm/harbour-malmfeida.sh er fjernet.
+
+
+## Release 23: skift fra BE/alpha (build 28069) til stabil Mindustry v160.8
+
+Brugerens ønske: stabil release i stedet for bleeding-edge.
+
+Forskel på jar-strukturer:
+- BE (MindustryBuilds, build 28069): én selvindeholdende jar med SDL3/LWJGL 3.4.3
+  (krævede jar-patch til GLES-grenen + vendoret liblwjgl_opengles.so).
+- Stabil v160.8 (Anuken/Mindustry release): tre tynde jar'er -
+  Mindustry.jar (spil+arc-klasser+egne natives libSDL2.so/libsdl-arc64.so),
+  dependencies.jar, assets.jar. Ingen LWJGL. arc's SDL2-backend loader GL via
+  GLEW i libsdl-arc64.so, som er linket mod libGL.so.1 (findes ikke på SFOS).
+
+Ændringer:
+- fetch-runtime.sh henter nu de tre stabile jar'er fra Anuken/Mindustry v160.8
+  (ikke BE-jar fra MindustryBuilds); workflows bruger MINDUSTRY_TAG=v160.8.
+- scripts/merge-jars.py pakker de tre jar'er sammen til én fat jar i %build
+  (første vinder ved dubletter; manifest med Main-Class bevares).
+- NY rpm/glshim.c: soname libGL.so.1, videresender de 46 gl*-symboler som
+  libsdl-arc64.so importerer + glXGetProcAddressARB/ glXGetProcAddress (sådan
+  GLEW henter ALLE funktioner) til libGLESv2.so.2, fallback eglGetProcAddress
+  (vores EGL-shim). Ligger i LD_PRELOAD sammen med eglshim.
+- liblwjgl_opengles.so + natives/ + patch-jar.py er ikke længere nødvendige
+  (patch-jar.py ligger stadig i repo som BE-fallback, men er ikke wired).
+- Launcher (ELF): LD_PRELOAD=libglshim.so:libeglshim.so, SDL_VIDEO_WAYLAND_ALLOW_EGL=1,
+  ikke længere -Dorg.lwjgl.librarypath.
+- EGL-shimmen håndterer SDL2's egl-kald på samme måde som SDL3's (bind API remap,
+  attribut-sanering, retry) - SDL2 dlopen'er libEGL.so.1 som rammer shimmen.
