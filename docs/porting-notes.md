@@ -465,3 +465,19 @@ Fix (alt bygges i CI i spec'ens %build):
 
 Lokalt verificeret: gen + g++-kompile + link + merge kører fejlfrit (283 JNI-
 exports, 245 gl-forwardere i glshim).
+
+## R25/R26 - DT_NEEDED på system-SDL2 (undefined symbol: SDL_Init)
+
+R24 kørte på enheden, men fejlede ved load af vores libsdl-arcarm64.so:
+`symbol lookup error: ... undefined symbol: SDL_Init` (java exit=127) - den
+genererede lib havde ingen DT_NEEDED på libSDL2, så system-SDL2 blev aldrig
+trukket ind.
+
+- R25: spec linkede direkte mod `%{_libdir}/libSDL2-2.0.so.0` (giver
+  `NEEDED libSDL2-2.0.so.0` via SONAME) + `BuildRequires: SDL2`. Byg fejlede:
+  `-x c++` fik g++ til at parse selve .so'en som C++-kilde ("stray '\22'").
+- R26: `-x none` lige før .so-filen i linklinjen. Byg OK.
+
+Verificeret i RPM (manuelt zstd+cpio+zip parse): libsdl-arcarm64.so i fat-jar
+er ELF64 AArch64 med `NEEDED libSDL2-2.0.so.0`; x64 libSDL2.so stadig exclud'ed;
+libeglshim.so/libglshim.so/libSDL2.so-symlink + ELF-launcher alle med.
