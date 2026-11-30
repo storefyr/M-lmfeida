@@ -6,10 +6,10 @@ BRANCH="main"
 API="https://api.github.com/repos/${REPO}/releases/latest"
 TMP="${TMPDIR:-/tmp}/harbour-malmfeida-latest.aarch64.rpm"
 
-if [ ! -t 0 ]; then
-    echo "Bemærk: stdin er ikke en terminal – devel-su kan ikke spørge om kodeord via pipe." >&2
-    echo "Download og kør i stedet direkte i terminalen:" >&2
-    echo "  curl -fsSL https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/install.sh -o /tmp/malmfeida-install.sh && sh /tmp/malmfeida-install.sh" >&2
+# Kodeord til devel-su læses fra /dev/tty, så scriptet også virker via pipe:
+#   curl -fsSL https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/install.sh | sh -s --
+if [ ! -t 0 ] && [ ! -c /dev/tty ]; then
+    echo "Bemærk: hverken stdin eller /dev/tty er en terminal – devel-su kan ikke spørge om kodeord." >&2
 fi
 
 fetch() {
@@ -72,9 +72,16 @@ echo "Installerer/opdaterer harbour-malmfeida ..."
 rc=1
 attempt=0
 while [ "$attempt" -lt 2 ]; do
-    if devel-su pkcon install-local -y --allow-untrusted "$TMP"; then
-        rc=0
-        break
+    if [ -c /dev/tty ]; then
+        if devel-su pkcon install-local -y --allow-untrusted "$TMP" </dev/tty; then
+            rc=0
+            break
+        fi
+    else
+        if devel-su pkcon install-local -y --allow-untrusted "$TMP"; then
+            rc=0
+            break
+        fi
     fi
     rc=$?
     attempt=$((attempt + 1))

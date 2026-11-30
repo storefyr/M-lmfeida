@@ -3,12 +3,12 @@
 # kør fejlfinding (scripts/diagnose.sh) og dump logs.
 # Kun devel-su-kodeordet skal tastes manuelt.
 #
-# Kopiér og kør DIREKTE i telefonens terminal (ikke via pipe, så devel-su
-# kan spørge om kodeord):
-#   curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/vibe/bootstrap-sailfish-4499d6/scripts/on-device-check.sh -o /tmp/malmfeida-check.sh && sh /tmp/malmfeida-check.sh
+# One-liner direkte i telefonens terminal (kodeord til devel-su læses fra /dev/tty,
+# så det også virker via pipe):
+#   curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/vibe/bootstrap-sailfish-4499d6/scripts/on-device-check.sh | sh -s --
 #
-# Valgfrit argument = ønsket release-nr (f.eks. "14" eller "v160.8-14"):
-#   sh /tmp/malmfeida-check.sh 14
+# Valgfrit argument = ønsket release-nr (f.eks. "30" eller "v160.8-30"):
+#   curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/vibe/bootstrap-sailfish-4499d6/scripts/on-device-check.sh | sh -s -- 30
 # Hvis den version ikke er på GitHub endnu, venter scriptet og prøver igen hver 12. sekund.
 set -u
 
@@ -80,9 +80,17 @@ if command -v devel-su >/dev/null 2>&1; then
     rc=1
     attempt=0
     while [ "$attempt" -lt 2 ]; do
-        if devel-su pkcon install-local -y --allow-untrusted "$TMP"; then
-            rc=0
-            break
+        # læs kodeord fra terminalen også når scriptet køres via pipe (curl | sh)
+        if [ -c /dev/tty ]; then
+            if devel-su pkcon install-local -y --allow-untrusted "$TMP" </dev/tty; then
+                rc=0
+                break
+            fi
+        else
+            if devel-su pkcon install-local -y --allow-untrusted "$TMP"; then
+                rc=0
+                break
+            fi
         fi
         rc=$?
         attempt=$((attempt + 1))
