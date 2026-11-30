@@ -2,11 +2,16 @@
 # Henter kørselstiden til Málmfeida ned i rpm/ (køres af CI før mb2):
 #  - stabil Mindustry-release (v160.8): Mindustry.jar + dependencies.jar + assets.jar
 #  - OpenJDK 17 JRE (aarch64, Temurin)
-#  - merge-jars.py (pakker de tre jar'er sammen i spec'ens %build)
+#  - arc's SDL.java/SDLGL.java (til gen-sdl-jni.py, som bygger libsdl-arcarm64.so)
+#  - native headers (jni.h, SDL2, GLES3) til kompilering af libsdl-arcarm64.so
+#    (SDL2-headers kopieres fra runnerens libsdl2-dev - se workflow)
+#  - merge-jars.py + gen-sdl-jni.py (køres i spec'ens %build)
 set -eu
 
 TAG="${1:-v160.8}"
 OUTDIR="${2:-rpm}"
+# arc-submodule svarende til Mindustry v160.8 (gradle.properties: archash)
+ARC_HASH="7445105cd2"
 
 mkdir -p "$OUTDIR"
 
@@ -19,7 +24,29 @@ done
 echo "Henter OpenJDK 17 JRE (aarch64, Temurin) ..." >&2
 curl -fL --retry 3 "https://api.adoptium.net/v3/binary/latest/17/ga/linux/aarch64/jre/hotspot/normal/eclipse" -o "$OUTDIR/openjdk17-jre-aarch64.tar.gz"
 
-# Merge-script (køres i spec'ens %build)
+echo "Henter arc's SDL.java/SDLGL.java (Arc@${ARC_HASH}) ..." >&2
+S="$OUTDIR/.arc-jni-src"
+mkdir -p "$S"
+for f in SDL.java SDLGL.java; do
+    curl -fL --retry 3 "https://raw.githubusercontent.com/Anuken/Arc/${ARC_HASH}/backends/backend-sdl/src/arc/backend/sdl/jni/${f}" -o "$S/${f}"
+done
+tar -czf "$OUTDIR/arc-jni.tar.gz" -C "$S" .
+rm -rf "$S"
+
+echo "Pakker native headers (jni.h, SDL2, GLES3) ..." >&2
+H="$OUTDIR/.native-headers-src"
+mkdir -p "$H/jni" "$H/SDL2" "$H/GLES3" "$H/KHR"
+curl -fL --retry 3 "https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/share/native/include/jni.h" -o "$H/jni/jni.h"
+curl -fL --retry 3 "https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/unix/native/include/jni_md.h" -o "$H/jni/jni_md.h"
+cp /usr/include/SDL2/*.h "$H/SDL2/"
+curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/api/GLES3/gl3.h" -o "$H/GLES3/gl3.h"
+curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/api/GLES3/gl3platform.h" -o "$H/GLES3/gl3platform.h"
+curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/main/api/KHR/khrplatform.h" -o "$H/KHR/khrplatform.h"
+tar -czf "$OUTDIR/native-headers.tar.gz" -C "$H" .
+rm -rf "$H"
+
+# Scripts til %build
 cp "$(dirname "$0")/merge-jars.py" "$OUTDIR/merge-jars.py"
+cp "$(dirname "$0")/gen-sdl-jni.py" "$OUTDIR/gen-sdl-jni.py"
 
 echo "Færdig: $(ls -la "$OUTDIR")" >&2

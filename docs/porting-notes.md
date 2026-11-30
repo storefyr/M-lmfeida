@@ -439,3 +439,29 @@ Forskel på jar-strukturer:
   ikke længere -Dorg.lwjgl.librarypath.
 - EGL-shimmen håndterer SDL2's egl-kald på samme måde som SDL3's (bind API remap,
   attribut-sanering, retry) - SDL2 dlopen'er libEGL.so.1 som rammer shimmen.
+
+
+## Release 24: stabil v160.8 kører - med egenbygget libsdl-arcarm64.so
+
+R23 fejlede med "Couldn't load shared library 'libsdl-arcarm64.so'": stabil
+v160.8's jar bundler kun x86-64 libsdl-arc64.so/libSDL2.so (kun libarcarm64.so
+er aarch64). arc's SDL2-backend loader GL via GLEW i libsdl-arc*.so, linket mod
+libGL.so.1 (findes ikke på SFOS).
+
+Fix (alt bygges i CI i spec'ens %build):
+- scripts/gen-sdl-jni.py genererer JNI-wrappere til arc/backend/sdl/jni/SDL (48)
+  og SDLGL (235) ud fra native-signaturer i jar'en + C-kroppe i
+  kommentarerne i arc's SDL.java/SDLGL.java (Arc@7445105cd2 = v160.8's archash).
+  Overloads får JNI long-names. Kompileres som C++ (g++) mod SDL2/GLES3/jni
+  headers; SDL_*/gl* er undefined ved link og resolv'es ved runtime.
+- libsdl-arcarm64.so lægges ind i fat-jar'en under præcis det navn arc leder
+  efter; den bundne x64 libSDL2.so fjernes (--exclude) og erstattes ved runtime
+  af systemets SDL2 via Requires: SDL2 + libSDL2.so-symlink + java.library.path.
+- rpm/glshim.c (soname libGL.so.1) udvidet med autogenererede forwardere for
+  alle 241 gl*-funktioner SDLGL bruger (glfuncs.h) + glXGetProcAddressARB, som
+  resolver via dlsym(libGLESv2.so.2) / eglGetProcAddress (eglshim). GLEW-stilen
+  i SDLGL.init() er erstattet af glGetString(GL_VERSION).
+- Launcher (ELF) tilføjer -Djava.library.path=$DIR.
+
+Lokalt verificeret: gen + g++-kompile + link + merge kører fejlfrit (283 JNI-
+exports, 245 gl-forwardere i glshim).

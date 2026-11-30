@@ -38,6 +38,9 @@ jobs:
         run: |
           sed -i "s/^Version: .*/Version: ${{ steps.ver.outputs.version }}/" rpm/harbour-malmfeida.spec
 
+      - name: Installer SDL2-headers på runner (til libsdl-arcarm64.so-byg)
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+
       - name: Hent stabil Mindustry ${MINDUSTRY_TAG} + OpenJDK 17 JRE ned i rpm/
         run: ./scripts/fetch-runtime.sh ${{ env.MINDUSTRY_TAG }} rpm
 

@@ -2,9 +2,10 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        23%{?dist}
+Release:        24%{?dist}
 AutoReqProv:    no
-BuildRequires:  gcc
+BuildRequires:  gcc gcc-c++
+Requires:       SDL2
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
 License:        GPL-3.0-only
 URL:            https://github.com/storefyr/M-lmfeida
@@ -18,6 +19,9 @@ Source6:        glshim.c
 Source7:        dependencies.jar
 Source8:        assets.jar
 Source9:        merge-jars.py
+Source10:       native-headers.tar.gz
+Source11:       gen-sdl-jni.py
+Source12:       arc-jni.tar.gz
 
 %description
 Málmfeida er en afgrening af Mindustry (https://github.com/Anuken/Mindustry) til Sailfish OS.
@@ -40,11 +44,20 @@ Spillet gemmer data i ~/.local/share/malmfeida (MINDUSTRY_DATA_DIR).
 # shell-scripts ("is not elf binary"), så app-rækkestart fejler med et script.
 gcc -O2 -Wall -o harbour-malmfeida %{SOURCE3}
 gcc -shared -fPIC -O2 -Wall -Wl,-soname,libEGL.so.1 -o eglshim.so %{SOURCE5} -ldl
-gcc -shared -fPIC -O2 -Wall -Wl,-soname,libGL.so.1 -o glshim.so %{SOURCE6} -ldl
-# Pak stabil Mindustry's tre jar'er (spil + dependencies + assets) sammen til én
+tar -xzf %{SOURCE10} -C .
+tar -xzf %{SOURCE12} -C .
 PY=python3
 command -v python3 >/dev/null 2>&1 || PY=python
-$PY %{SOURCE9} Mindustry-fat.jar %{SOURCE0} %{SOURCE7} %{SOURCE8}
+# Byg libsdl-arcarm64.so: JNI-wrappere genereres fra jar-klasserne + arc's
+# SDL.java/SDLGL.java (jnigen-kommentarer), kompileres som C++ mod SDL2/GLES3-headers.
+# SDL_*/gl*-symboler resolv'es ved runtime (system-SDL2 + vores glshim).
+$PY %{SOURCE11} %{SOURCE0} arc-jni/SDL.java arc-jni/SDLGL.java sdl-jni.c glfuncs.h native-headers/GLES3/gl3.h
+gcc -shared -fPIC -O2 -Wall -I. -Wl,-soname,libGL.so.1 -o glshim.so %{SOURCE6} -ldl
+g++ -shared -fPIC -O2 -fpermissive -w -Inative-headers/jni -Inative-headers/SDL2 -Inative-headers -x c++ -o libsdl-arcarm64.so sdl-jni.c -ldl
+# Pak stabil Mindustry's tre jar'er sammen til én fat jar; drop den bundne x64
+# libSDL2.so (vi bruger systemets SDL2 via java.library.path) og læg vores
+# libsdl-arcarm64.so ind under det navn arc's loader leder efter.
+$PY %{SOURCE9} Mindustry-fat.jar %{SOURCE0} %{SOURCE7} %{SOURCE8} --exclude libSDL2.so --add libsdl-arcarm64.so=libsdl-arcarm64.so
 
 %install
 install -D -m 0644 Mindustry-fat.jar %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar
@@ -55,6 +68,8 @@ install -D -m 0755 harbour-malmfeida %{buildroot}%{_bindir}/harbour-malmfeida
 install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/icons/hicolor/86x86/apps/harbour-malmfeida.png
 install -D -m 0755 eglshim.so %{buildroot}%{_datadir}/harbour-malmfeida/libeglshim.so
 install -D -m 0755 glshim.so %{buildroot}%{_datadir}/harbour-malmfeida/libglshim.so
+# symlink så System.loadLibrary("SDL2") (java.library.path) finder systemets SDL2
+ln -s %{_libdir}/libSDL2-2.0.so.0 %{buildroot}%{_datadir}/harbour-malmfeida/libSDL2.so
 
 %files
 %{_datadir}/harbour-malmfeida/

@@ -74,52 +74,22 @@ static long noop(void) { return 0; }
     static ret (*p_##name)(T1, T2, T3, T4, T5, T6, T7, T8, T9); \
     ret name(T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6, T7 a7, T8 a8, T9 a9) { if (!p_##name) { p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9))resolve(#name); if (!p_##name) p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9))noop; } return p_##name(a1, a2, a3, a4, a5, a6, a7, a8, a9); }
 
-W2(void, glBindTexture, GLenum, target, GLuint, texture)
-W2(void, glBlendFunc, GLenum, sfactor, GLenum, dfactor)
-W1(void, glClear, GLbitfield, mask)
-W4(void, glClearColor, GLfloat, r, GLfloat, g, GLfloat, b, GLfloat, a)
-W1(void, glClearStencil, GLint, s)
-W4(void, glColorMask, GLboolean, r, GLboolean, g, GLboolean, b, GLboolean, a)
-W8(void, glCopyTexImage2D, GLenum, target, GLint, level, GLenum, internalformat, GLint, x, GLint, y, GLsizei, width, GLsizei, height, GLint, border)
-W8(void, glCopyTexSubImage2D, GLenum, target, GLint, level, GLint, xoffset, GLint, yoffset, GLint, x, GLint, y, GLsizei, width, GLsizei, height)
-W1(void, glCullFace, GLenum, mode)
-W2(void, glDeleteTextures, GLsizei, n, const GLuint *, textures)
-W1(void, glDepthFunc, GLenum, func)
-W1(void, glDepthMask, GLboolean, flag)
-W1(void, glDisable, GLenum, cap)
-W3(void, glDrawArrays, GLenum, mode, GLint, first, GLsizei, count)
-W4(void, glDrawElements, GLenum, mode, GLsizei, count, GLenum, type, const GLvoid *, indices)
-W1(void, glEnable, GLenum, cap)
-W0(void, glFinish)
-W0(void, glFlush)
-W1(void, glFrontFace, GLenum, mode)
-W2(void, glGenTextures, GLsizei, n, GLuint *, textures)
-W2(void, glGetBooleanv, GLenum, pname, GLboolean *, data)
-W0(GLenum, glGetError)
-W2(void, glGetFloatv, GLenum, pname, GLfloat *, data)
-W2(void, glGetIntegerv, GLenum, pname, GLint *, data)
-W1(const GLubyte *, glGetString, GLenum, name)
-W3(void, glGetTexParameterfv, GLenum, target, GLenum, pname, GLfloat *, params)
-W3(void, glGetTexParameteriv, GLenum, target, GLenum, pname, GLint *, params)
-W2(void, glHint, GLenum, target, GLenum, mode)
-W1(GLboolean, glIsEnabled, GLenum, cap)
-W1(GLboolean, glIsTexture, GLuint, texture)
-W1(void, glLineWidth, GLfloat, width)
-W2(void, glPixelStorei, GLenum, pname, GLint, param)
-W2(void, glPolygonOffset, GLfloat, factor, GLfloat, units)
-W1(void, glReadBuffer, GLenum, mode)
-W7(void, glReadPixels, GLint, x, GLint, y, GLsizei, width, GLsizei, height, GLenum, format, GLenum, type, GLvoid *, data)
-W4(void, glScissor, GLint, x, GLint, y, GLsizei, width, GLsizei, height)
-W3(void, glStencilFunc, GLenum, func, GLint, ref, GLuint, mask)
-W1(void, glStencilMask, GLuint, mask)
-W3(void, glStencilOp, GLenum, fail, GLenum, zfail, GLenum, zpass)
-W9(void, glTexImage2D, GLenum, target, GLint, level, GLint, internalformat, GLsizei, width, GLsizei, height, GLint, border, GLenum, format, GLenum, type, const GLvoid *, data)
-W3(void, glTexParameterf, GLenum, target, GLenum, pname, GLfloat, param)
-W3(void, glTexParameterfv, GLenum, target, GLenum, pname, const GLfloat *, params)
-W3(void, glTexParameteri, GLenum, target, GLenum, pname, GLint, param)
-W3(void, glTexParameteriv, GLenum, target, GLenum, pname, const GLint *, params)
-W9(void, glTexSubImage2D, GLenum, target, GLint, level, GLint, xoffset, GLint, yoffset, GLsizei, width, GLsizei, height, GLenum, format, GLenum, type, const GLvoid *, data)
-W4(void, glViewport, GLint, x, GLint, y, GLsizei, width, GLsizei, height)
+#define W5(ret, name, T1, a1, T2, a2, T3, a3, T4, a4, T5, a5) \
+    static ret (*p_##name)(T1, T2, T3, T4, T5); \
+    ret name(T1 a1, T2 a2, T3 a3, T4 a4, T5 a5) { if (!p_##name) { p_##name = (ret (*)(T1, T2, T3, T4, T5))resolve(#name); if (!p_##name) p_##name = (ret (*)(T1, T2, T3, T4, T5))noop; } return p_##name(a1, a2, a3, a4, a5); }
+#define W6(ret, name, T1, a1, T2, a2, T3, a3, T4, a4, T5, a5, T6, a6) \
+    static ret (*p_##name)(T1, T2, T3, T4, T5, T6); \
+    ret name(T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6) { if (!p_##name) { p_##name = (ret (*)(T1, T2, T3, T4, T5, T6))resolve(#name); if (!p_##name) p_##name = (ret (*)(T1, T2, T3, T4, T5, T6))noop; } return p_##name(a1, a2, a3, a4, a5, a6); }
+#define W10(ret, name, T1, a1, T2, a2, T3, a3, T4, a4, T5, a5, T6, a6, T7, a7, T8, a8, T9, a9, T10, a10) \
+    static ret (*p_##name)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10); \
+    ret name(T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6, T7 a7, T8 a8, T9 a9, T10 a10) { if (!p_##name) { p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10))resolve(#name); if (!p_##name) p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10))noop; } return p_##name(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10); }
+#define W11(ret, name, T1, a1, T2, a2, T3, a3, T4, a4, T5, a5, T6, a6, T7, a7, T8, a8, T9, a9, T10, a10, T11, a11) \
+    static ret (*p_##name)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11); \
+    ret name(T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6, T7 a7, T8 a8, T9 a9, T10 a10, T11 a11) { if (!p_##name) { p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11))resolve(#name); if (!p_##name) p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11))noop; } return p_##name(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11); }
+#define W12(ret, name, T1, a1, T2, a2, T3, a3, T4, a4, T5, a5, T6, a6, T7, a7, T8, a8, T9, a9, T10, a10, T11, a11, T12, a12) \
+    static ret (*p_##name)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12); \
+    ret name(T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6, T7 a7, T8 a8, T9 a9, T10 a10, T11 a11, T12 a12) { if (!p_##name) { p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12))resolve(#name); if (!p_##name) p_##name = (ret (*)(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12))noop; } return p_##name(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12); }
+#include "glfuncs.h"  /* autogenereret af scripts/gen-sdl-jni.py (alle gl* fra SDLGL) */
 
 /* glX-stubs: GLEW kører på Linux via glXGetProcAddressARB for ALLE funktioner */
 void (*glXGetProcAddressARB(const GLubyte *name))(void)

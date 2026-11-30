@@ -104,13 +104,17 @@ int main(int argc, char **argv)
         if (pipefd[1] > STDERR_FILENO)
             close(pipefd[1]);
 
-        char errfile[640];
+        char errfile[640], libpath[600];
         snprintf(errfile, sizeof(errfile), "-XX:ErrorFile=%s/hs_err_pid%%p.log", datadir);
+        /* java.library.path=$DIR: libSDL2.so-symlinket dér gör at arc loader
+         * systemets aarch64 SDL2 i stedet for den bundne x64 libSDL2.so */
+        snprintf(libpath, sizeof(libpath), "-Djava.library.path=%s", DIR);
 
         char *jargs[20];
         int n = 0;
         jargs[n++] = (char *)DIR "/jre/bin/java";
         jargs[n++] = (char *)"-Djava.awt.headless=true";
+        jargs[n++] = libpath;
         jargs[n++] = errfile;
         jargs[n++] = (char *)"-jar";
         jargs[n++] = (char *)DIR "/Mindustry.jar";
