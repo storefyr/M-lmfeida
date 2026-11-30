@@ -29,7 +29,10 @@ jobs:
             "coderus/sailfishos-platform-sdk-aarch64:${{ env.SFOS_VERSION }}" \
             /bin/bash -c "
               set -ex
-              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 build
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/harbour-malmfeida.spec build
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/softgl.spec build
               mkdir -p /home/mersdk/project/RPMS
               cp -v RPMS/*.rpm /home/mersdk/project/RPMS/ || true
             "

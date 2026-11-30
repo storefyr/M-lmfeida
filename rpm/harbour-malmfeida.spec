@@ -1,8 +1,13 @@
 %define mindustry_tag v160.8
+# softgl=1 (standard): spillet får en Mesa llvmpipe software-GL-kontekst fra
+# pakken malmfeida-softgl (privat bundt) — Mali/libhybris røres aldrig, og
+# desktop-GLSL ("#version 150") kompilerer uændret, så GLSL-patch'et nedenfor
+# springes over. softgl=0: gammel fallback via eglshim/glshim mod libhybris-GLES.
+%define softgl 1
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        36%{?dist}
+Release:        37%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc gcc-c++ SDL2
 Requires:       SDL2
@@ -31,9 +36,16 @@ Pakken kører stabil Mindustry %{mindustry_tag} nativt på en bundtet OpenJDK 17
 via SDL2/Wayland/EGL (libhybris) – helt uden Android App Support (Alien Dalvik) og uden
 noget fra Google.
 
-På SFOS findes kun OpenGL ES (Mali via libhybris), så to små shims følger med:
-libeglshim.so (soname libEGL.so.1: remap af eglBindAPI til ES, sanering af
-eglCreateContext-attributter, gl*-fallback via libGLESv2) og libglshim.so
+Som standard bruges Mesa llvmpipe software-GL fra pakken malmfeida-softgl
+(privat bundt i /usr/share/harbour-malmfeida/softgl): launcheren sætter
+LD_LIBRARY_PATH/SDL_EGL_LIBRARY/SDL_OPENGL_LIBRARY derhen, så SDL får en
+ren CPU-GL-kontekst (desktop-GL via llvmpipe) præsenteret via wl_shm på
+Wayland — Mali/libhybris røres slet ikke (Mali-driveren på Jolla Phone 2026
+SIGSEGV'er i libhybris ved eglCreateWindowSurface).
+
+Fallback (MALMFEIDA_SOFTGL=0 eller uden softgl-pakken): to små shims følger
+med — libeglshim.so (soname libEGL.so.1: remap af eglBindAPI til ES, sanering
+af eglCreateContext-attributter, gl*-fallback via libGLESv2) og libglshim.so
 (soname libGL.so.1: videresender GLEW/glXGetProcAddressARB + de importerede
 gl*-symboler til libGLESv2.so.2). Begge ligger i LD_PRELOAD via launcheren.
 
@@ -60,10 +72,13 @@ g++ -shared -fPIC -O2 -fpermissive -w -Ijni -ISDL2 -I. -x c++ -o libsdl-arcarm64
 # libSDL2.so (vi bruger systemets SDL2 via java.library.path) og læg vores
 # libsdl-arcarm64.so ind under det navn arc's loader leder efter.
 $PY %{SOURCE9} Mindustry-fat.jar %{SOURCE0} %{SOURCE7} %{SOURCE8} --exclude libSDL2.so --add libsdl-arcarm64.so=libsdl-arcarm64.so
-# arc's Shader.preprocess() vælger "#version 150" (desktop-GLSL) fordi vi kører
-# som desktop - Mali's ES-kompiler kun op til "320 es". Patch cp-strengene til
-# "300 es" så shadere kompilerer som GLES.
+# arc's Shader.preprocess() vælger "#version 150" (desktop-GLSL). Patch til
+# "300 es" er kun nødvendigt på Mali-fallback-stien (softgl=0, hvor ES-
+# kompilatoren kun går til "320 es"); med softgl=1 (llvmpipe desktop-GL)
+# kompilerer upstream-"#version 150" uændret, så patch'et springes over.
+%if 0%{!?softgl}
 $PY %{SOURCE13} Mindustry-fat.jar arc/graphics/gl/Shader.class 150="300 es" 130="300 es" ' vec4 fragColor;\n'=' lowp vec4 fragColor;\n'
+%endif
 # SdlApplication.exit() gøres til no-op: noget kalder Core.app.exit() ~2s efter
 # start (ingen QUIT-event, ingen undtagelse, exit=0) og lukker spillet ned.
 $PY %{SOURCE14} Mindustry-fat.jar

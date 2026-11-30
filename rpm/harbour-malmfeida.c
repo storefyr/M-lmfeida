@@ -57,26 +57,54 @@ int main(int argc, char **argv)
     if (!getenv("SDL_VIDEODRIVER"))     setenv("SDL_VIDEODRIVER", "wayland", 1);
     if (!getenv("SDL_AUDIODRIVER"))     setenv("SDL_AUDIODRIVER", "pulseaudio", 1);
     if (!getenv("EGL_PLATFORM"))        setenv("EGL_PLATFORM", "wayland", 1);
-    if (!getenv("HYBRIS_EGLPLATFORM"))  setenv("HYBRIS_EGLPLATFORM", "wayland", 1);
     setenv("SDL_VIDEO_WAYLAND_ALLOW_EGL", "1", 1);
     setenv("MINDUSTRY_FORCE_WAYLAND", "1", 1);
     setenv("MINDUSTRY_DATA_DIR", datadir, 1);
-    /* SDL3-variabler (bruges hvis vi går tilbage til BE-build): harmløse under SDL2 */
-    setenv("SDL_VIDEO_FORCE_EGL", "1", 1);
-    setenv("SDL_OPENGL_ES_DRIVER", "1", 1);
-    setenv("SDL_EGL_LIBRARY", DIR "/libeglshim.so", 1);
 
-    /* libglshim (libGL.so.1 -> GLES) først, så libeglshim (libEGL.so.1);
-     * begge har samme soname som deres mål, så dlopen også rammer dem */
-    char preload[1024];
-    snprintf(preload, sizeof(preload), "%s/libglshim.so:%s/libeglshim.so%s%s", DIR, DIR,
-             getenv("LD_PRELOAD") ? ":" : "", ENV("LD_PRELOAD"));
-    setenv("LD_PRELOAD", preload, 1);
+    /* Software-GL (Mesa llvmpipe) is the default render path: the Mali/libhybris
+     * EGL stack SIGSEGVs in eglCreateWindowSurface on this device, so SDL instead
+     * gets a pure-CPU GL context from the private bundle (malmfeida-softgl),
+     * presented via wl_shm on Wayland — the Mali driver is never loaded.
+     * MALMFEIDA_SOFTGL=0 forces the old shim path against libhybris GLES. */
+    char softgllib[600], egllib[640], gllib[640], drilib[640], lp[1200];
+    snprintf(softgllib, sizeof(softgllib), "%s/softgl/lib", DIR);
+    snprintf(egllib, sizeof(egllib), "%s/libEGL.so.1", softgllib);
+    snprintf(gllib, sizeof(gllib), "%s/libGL.so.1", softgllib);
+    snprintf(drilib, sizeof(drilib), "%s/dri", softgllib);
+    const char *sg = getenv("MALMFEIDA_SOFTGL");
+    int use_softgl = !(sg && strcmp(sg, "0") == 0) && access(egllib, F_OK) == 0;
+    if (use_softgl) {
+        snprintf(lp, sizeof(lp), "%s%s%s", softgllib,
+                 getenv("LD_LIBRARY_PATH") ? ":" : "", ENV("LD_LIBRARY_PATH"));
+        setenv("LD_LIBRARY_PATH", lp, 1);
+        setenv("SDL_EGL_LIBRARY", egllib, 1);
+        setenv("SDL_OPENGL_LIBRARY", gllib, 1); /* desktop GL via llvmpipe */
+        setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1);
+        setenv("GALLIUM_DRIVER", "llvmpipe", 1);
+        setenv("MESA_LOADER_DRIVER_OVERRIDE", "swrast", 1);
+        if (access(drilib, F_OK) == 0)
+            setenv("LIBGL_DRIVERS_PATH", drilib, 1);
+        fprintf(stderr, "[malmfeida] software-GL (llvmpipe) active: %s\n", softgllib);
+    } else {
+        if (!getenv("HYBRIS_EGLPLATFORM"))  setenv("HYBRIS_EGLPLATFORM", "wayland", 1);
+        /* SDL3-variabler (bruges hvis vi går tilbage til BE-build): harmløse under SDL2 */
+        setenv("SDL_VIDEO_FORCE_EGL", "1", 1);
+        setenv("SDL_OPENGL_ES_DRIVER", "1", 1);
+        setenv("SDL_EGL_LIBRARY", DIR "/libeglshim.so", 1);
 
-    if (access("/usr/lib64/libGLESv2.so.2", F_OK) == 0)
-        setenv("SDL_OPENGL_LIBRARY", "/usr/lib64/libGLESv2.so.2", 1);
-    else if (access("/usr/lib/libGLESv2.so.2", F_OK) == 0)
-        setenv("SDL_OPENGL_LIBRARY", "/usr/lib/libGLESv2.so.2", 1);
+        /* libglshim (libGL.so.1 -> GLES) først, så libeglshim (libEGL.so.1);
+         * begge har samme soname som deres mål, så dlopen også rammer dem */
+        char preload[1024];
+        snprintf(preload, sizeof(preload), "%s/libglshim.so:%s/libeglshim.so%s%s", DIR, DIR,
+                 getenv("LD_PRELOAD") ? ":" : "", ENV("LD_PRELOAD"));
+        setenv("LD_PRELOAD", preload, 1);
+
+        if (access("/usr/lib64/libGLESv2.so.2", F_OK) == 0)
+            setenv("SDL_OPENGL_LIBRARY", "/usr/lib64/libGLESv2.so.2", 1);
+        else if (access("/usr/lib/libGLESv2.so.2", F_OK) == 0)
+            setenv("SDL_OPENGL_LIBRARY", "/usr/lib/libGLESv2.so.2", 1);
+        fprintf(stderr, "[malmfeida] softgl bundle not found — falling back to libhybris shims (MALMFEIDA_SOFTGL=0 forces this)\n");
+    }
 
     struct rlimit rl = {0, 0};
     setrlimit(RLIMIT_CORE, &rl);

@@ -104,6 +104,43 @@ Vigtigste spor:
 - `~/.local/share/malmfeida/launch.log` + `/tmp/malmfeida-run.log` + seneste `~/hs_err_pid*.log`
   viser præcis hvor SDL/EGL fejler (eglChooseConfig/eglCreateWindowSurface-crash etc.).
 
+## Pivot (fra Release 37): software-GL via Mesa llvmpipe — Mali/libhybris omgås helt
+
+Root cause for den tidligere blindgyde: Mali/libhybris-EGL på Jolla Phone 2026
+SIGSEGV'er, når en rigtig Wayland-vinduesflade oprettes (Release 9/10:
+`eglCreateWindowSurface` → `WaylandNativeWindow` → Mali, hs_err pid 12044).
+Ingen mængde shims (eglshim/glshim), JNI-patches eller GLSL-patches ændrer på,
+at selve GPU-driveren crasher — samme erfaring som `storefyr/Fastgrundr`:
+*GPU-drivere (EGL/OpenGL) på enheden er kendt ustabile; stabil sti er software
++ wl_shm.*
+
+Ny standardsti (default): pakken **malmfeida-softgl** bundle'r SFOS's
+`mesa-llvmpipe-*`-biblioteker privat i `/usr/share/harbour-malmfeida/softgl/lib`
+(libEGL, libGL, libGLESv2, glapi, swrast_dri.so + ikke-base afhængigheder som
+libLLVM). Launcheren sætter `LD_LIBRARY_PATH` først hertil samt
+`SDL_EGL_LIBRARY=<bundt>/libEGL.so.1`, `SDL_OPENGL_LIBRARY=<bundt>/libGL.so.1`,
+`LIBGL_ALWAYS_SOFTWARE=1`, `GALLIUM_DRIVER=llvmpipe`,
+`MESA_LOADER_DRIVER_OVERRIDE=swrast`, `LIBGL_DRIVERS_PATH=<bundt>/dri` og
+`EGL_PLATFORM=wayland`. Resultat: arc's SDL-backend får en fuld desktop-GL-
+kontekst (llvmpipe, GL 4.5) renderet på CPU, og Mesa's Wayland-EGL præsenterer
+frames via wl_shm — Mali/libhybris læsses aldrig, så SIGSEGV-kæden er brudt.
+
+Konsekvenser:
+- GLSL-patch'et (`patch-cp-str.py`, "#version 150" → "300 es") køres IKKE længere
+  (spec: `%define softgl 1`); llvmpipe kompilerer upstream-desktop-GLSL uændret.
+- eglshim/glshim bygges stadig, men bruges kun på fallback-stien.
+- `MALMFEIDA_SOFTGL=0` (eller manglende malmfeida-softgl-pakke) vælger den gamle
+  shim-sti mod libhybris-GLES — behold den som A/B på enheden.
+- mesa-llvmpipe-pakker må ALDRIG installeres systemvidt på telefonen (de
+  overskriver libhybris' libEGL.so.1 og kan vælte Lipstick) — kun det private
+  bundt fra malmfeida-softgl.
+- Ydelse: llvmpipe på Dimensity 7100 er CPU-begrænset; overvej lille opløsning
+  (`-Xmx2g` er allerede tænkt ind). Funktionalitet først, FPS bagefter.
+
+Validering på enhed: kør `scripts/install.sh` (henter begge RPM'er), start fra
+app-rækken, tjek `~/.local/share/malmfeida/launch.log` — første linje skal vise
+"software-GL (llvmpipe) active". Sammenlign med `MALMFEIDA_SOFTGL=0`.
+
 ## Åbne punkter (valideres på enhed)
 
 - **Løst (Release 6):** `arc.backend.sdl ... Could not initialize OpenGL / GLES library` —

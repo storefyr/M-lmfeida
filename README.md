@@ -21,6 +21,12 @@ indeholder. Der bruges **ingen Android App Support (Alien Dalvik)** og **intet f
 **Jolla Phone 2026** – aarch64 (MediaTek Dimensity 7100), Sailfish OS 5.x, ren Wayland (Lipstick)
 med EGL/GLES via libhybris. Ingen ekstra krav ud over basis-systemet.
 
+**Rendering (fra Release 37):** Som standard bruges Mesa **llvmpipe** software-GL fra den
+medfølgende pakke `malmfeida-softgl` (privat bundt i `/usr/share/harbour-malmfeida/softgl`):
+Mali/libhybris-EGL er ustabil på denne enhed (SIGSEGV i `eglCreateWindowSurface`), så spillet
+renderes på CPU og præsenteres via wl_shm på Wayland — GPU-driveren læsses aldrig.
+`MALMFEIDA_SOFTGL=0` tvinger den gamle shim-sti mod libhybris-GLES. Se `docs/porting-notes.md`.
+
 ## Build lokalt
 
 ```sh

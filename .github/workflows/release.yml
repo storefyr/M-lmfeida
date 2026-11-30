@@ -53,7 +53,10 @@ jobs:
             "coderus/sailfishos-platform-sdk-aarch64:${{ env.SFOS_VERSION }}" \
             /bin/bash -c "
               set -ex
-              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 build
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/harbour-malmfeida.spec build
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/softgl.spec build
               mkdir -p /home/mersdk/project/RPMS
               cp -v RPMS/*.rpm /home/mersdk/project/RPMS/ || true
             "
@@ -66,6 +69,11 @@ jobs:
           body: |
             Málmfeida – Mindustry til Sailfish OS (Jolla Phone 2026, aarch64, Sailfish OS 5.x).
             Kører nativt – ingen Android App Support (Alien Dalvik) og intet fra Google nødvendig.
+
+            Releasen indeholder to aarch64-RPM'er: harbour-malmfeida-*.rpm (spil + JRE) og
+            malmfeida-softgl-*.rpm (Mesa llvmpipe software-GL i privat bundt — standard-
+            renderstien, så den ustabile Mali/libhybris-EGL aldrig læsses; præsentation via
+            wl_shm). scripts/install.sh henter og installerer begge.
 
             Installation/opdatering direkte på enheden (download først, så scriptet kører med terminalen på stdin):
             ```
