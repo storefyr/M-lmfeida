@@ -1,0 +1,10 @@
+RPMS/
+SRPMS/
+BUILD/
+BUILDROOT/
+.mb2/
+*.rpm
+*.apk
+rpm/*.jar
+rpm/*.tar.gz
+__pycache__/

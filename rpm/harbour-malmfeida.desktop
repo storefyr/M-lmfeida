@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Málmfeida
+Exec=/usr/bin/harbour-malmfeida
+Icon=harbour-malmfeida
+Categories=Game;

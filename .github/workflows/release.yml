@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (f.eks. 160.8)'
+        required: true
+        default: '160.8'
+
+env:
+  SFOS_VERSION: '5.0.0.43'
+  MINDUSTRY_TAG: 'v160.8'
+
+jobs:
+  # enkelt job: byg RPM og upload den direkte til releasen i samme job.
+  # (to jobs med upload-artifact/download-artifact gav race: download fandt
+  #  0 artefakter lige efter upload, så releasen blev tom)
+  release:
+    name: Build RPM + publish release (aarch64 - Jolla Phone 2026)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versionsnummer
+        id: ver
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            V="${{ github.ref_name }}"
+            echo "version=${V#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sæt Version i spec
+        run: |
+          sed -i "s/^Version: .*/Version: ${{ steps.ver.outputs.version }}/" rpm/harbour-malmfeida.spec
+
+      - name: Hent stabil Mindustry ${MINDUSTRY_TAG} + OpenJDK 17 JRE ned i rpm/
+        run: ./scripts/fetch-runtime.sh ${{ env.MINDUSTRY_TAG }} rpm
+
+      - name: Build RPM with Sailfish SDK
+        run: |
+          sudo chmod -R a+w .
+          docker run --rm --privileged \
+            -v "$(pwd):/home/mersdk/project" \
+            -w /home/mersdk/project \
+            "coderus/sailfishos-platform-sdk-aarch64:${{ env.SFOS_VERSION }}" \
+            /bin/bash -c "
+              set -ex
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/harbour-malmfeida.spec build
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/softgl.spec build
+              mkdir -p /home/mersdk/project/RPMS
+              cp -v RPMS/*.rpm /home/mersdk/project/RPMS/ || true
+            "
+
+      - name: Create/Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Málmfeida v${{ steps.ver.outputs.version }}
+          body: |
+            Málmfeida – Mindustry til Sailfish OS (Jolla Phone 2026, aarch64, Sailfish OS 5.x).
+            Kører nativt – ingen Android App Support (Alien Dalvik) og intet fra Google nødvendig.
+
+            Releasen indeholder to aarch64-RPM'er: harbour-malmfeida-*.rpm (spil + JRE) og
+            malmfeida-softgl-*.rpm (Mesa llvmpipe software-GL i privat bundt — standard-
+            renderstien, så den ustabile Mali/libhybris-EGL aldrig læsses; præsentation via
+            wl_shm). scripts/install.sh henter og installerer begge.
+
+            Installation/opdatering direkte på enheden (download først, så scriptet kører med terminalen på stdin):
+            ```
+            curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/${{ github.ref_name }}/scripts/install.sh -o /tmp/malmfeida-install.sh && sh /tmp/malmfeida-install.sh
+            ```
+          files: RPMS/*.rpm
+          draft: false
+          prerelease: false
+          overwrite_files: true

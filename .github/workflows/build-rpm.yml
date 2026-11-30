@@ -1,0 +1,45 @@
+name: Build RPM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  SFOS_VERSION: '5.0.0.43'
+  MINDUSTRY_TAG: 'v160.8'
+
+jobs:
+  build-rpm-aarch64:
+    name: Build RPM (aarch64 - Jolla Phone 2026)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hent stabil Mindustry ${MINDUSTRY_TAG} + OpenJDK 17 JRE ned i rpm/
+        run: ./scripts/fetch-runtime.sh ${{ env.MINDUSTRY_TAG }} rpm
+
+      - name: Build RPM with Sailfish SDK
+        run: |
+          sudo chmod -R a+w .
+          docker run --rm --privileged \
+            -v "$(pwd):/home/mersdk/project" \
+            -w /home/mersdk/project \
+            "coderus/sailfishos-platform-sdk-aarch64:${{ env.SFOS_VERSION }}" \
+            /bin/bash -c "
+              set -ex
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/harbour-malmfeida.spec build
+              mb2 -t SailfishOS-${{ env.SFOS_VERSION }}-aarch64 \
+                  --specfile /home/mersdk/project/rpm/softgl.spec build
+              mkdir -p /home/mersdk/project/RPMS
+              cp -v RPMS/*.rpm /home/mersdk/project/RPMS/ || true
+            "
+
+      - name: Upload RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: harbour-malmfeida-aarch64
+          path: RPMS/*.rpm
+          retention-days: 30
