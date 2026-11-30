@@ -70,14 +70,12 @@ grep -i -E 'wlegl|gralloc|fatal|assert|abort|native-egl|hybris-egl|advertise' "$
 
 echo "== hs_err (nye siden denne kørsel) =="
 _found=0
-for ERR in $(ls "$HOME"/hs_err_pid*.log "$HOME"/.local/share/malmfeida/hs_err_pid*.log 2>/dev/null | sort -u); do
-    if [ "$ERR" -nt "$MARK" ]; then
-        _found=1
-        echo "-- $ERR"
-        grep -m1 -A3 'Problematic frame' "$ERR"
-        sed -n '/^Native frames/,/^$/p' "$ERR" | head -14
-        awk '/^Java frames/{f=1;next} f&&NF==0{exit} f{print}' "$ERR" | head -14
-    fi
+for ERR in $(find "$HOME" "$HOME/.local/share/malmfeida" -maxdepth 2 -name 'hs_err_pid*.log' -newer "$MARK" 2>/dev/null | sort -u); do
+    _found=1
+    echo "-- $ERR"
+    grep -m1 -A3 'Problematic frame' "$ERR"
+    sed -n '/^Native frames/,/^$/p' "$ERR" | head -16
+    awk '/^Java frames/{f=1;next} f&&NF==0{exit} f{print}' "$ERR" | head -16
 done
 [ "$_found" -eq 0 ] && echo "(ingen ny hs_err - intet crash denne kørsel)"
 
