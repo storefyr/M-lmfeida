@@ -514,3 +514,19 @@ glGetString(GL_VERSION) — men arc's init() returnerer NULL ved succes og en
 fejlstreng ved fejl (SdlGraphics kaster hvis != null). Rettet: returner NULL
 når glGetString(GL_VERSION) != NULL, ellers fejlstreng. Verificeret lokalt
 (gen + g++: 283 exports identiske) og i RPM (streng + symbol + NEEDED OK).
+
+## R29 - SIGSEGV i strlen efter SDL-init (NewStringUTF(NULL)) + diagnose-forbedringer
+
+R28 på enheden: SDL init OK, EGL-kontekst + makeCurrent OK, SDLGL.init OK —
+ så SIGSEGV i libc strlen (pid i hs_err). Mistanke: JNI-wrapper
+ `return env->NewStringUTF((const char*)glGetString(...))` — hvis glshim ikke
+ kan resolv'e glGetString falder den tilbage til noop (retur 0) og
+ NewStringUTF(NULL) crasher i strlen.
+
+Fix i gen-sdl-jni.py: alle `env->NewStringUTF(x)` i genererede kroppe skrives
+ om til `jstr(env, x)`, hvor jstr returnerer Java-null ved NULL (9 steder).
+ Verificeret lokalt: gen + g++ OK, 283 exports.
+
+Diagnose: kører nu også med GLSHIM_DEBUG=1 (så glshim logger
+ "resolve(name) -> NULL (noop)") og leder efter hs_err både i $HOME og i
+ ~/.local/share/malmfeida/ (launcher sætter -XX:ErrorFile dér).
