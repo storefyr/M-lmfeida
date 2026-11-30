@@ -2,9 +2,9 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        24%{?dist}
+Release:        25%{?dist}
 AutoReqProv:    no
-BuildRequires:  gcc gcc-c++
+BuildRequires:  gcc gcc-c++ SDL2
 Requires:       SDL2
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
 License:        GPL-3.0-only
@@ -53,7 +53,7 @@ command -v python3 >/dev/null 2>&1 || PY=python
 # SDL_*/gl*-symboler resolv'es ved runtime (system-SDL2 + vores glshim).
 $PY %{SOURCE11} %{SOURCE0} SDL.java SDLGL.java sdl-jni.c glfuncs.h GLES3/gl3.h
 gcc -shared -fPIC -O2 -Wall -I. -Wl,-soname,libGL.so.1 -o glshim.so %{SOURCE6} -ldl
-g++ -shared -fPIC -O2 -fpermissive -w -Ijni -ISDL2 -I. -x c++ -o libsdl-arcarm64.so sdl-jni.c -ldl
+g++ -shared -fPIC -O2 -fpermissive -w -Ijni -ISDL2 -I. -x c++ -o libsdl-arcarm64.so sdl-jni.c %{_libdir}/libSDL2-2.0.so.0 -ldl
 # Pak stabil Mindustry's tre jar'er sammen til én fat jar; drop den bundne x64
 # libSDL2.so (vi bruger systemets SDL2 via java.library.path) og læg vores
 # libsdl-arcarm64.so ind under det navn arc's loader leder efter.
