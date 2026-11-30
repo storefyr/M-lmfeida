@@ -2,7 +2,7 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        21%{?dist}
+Release:        22%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc
 Summary:        Málmfeida - Mindustry til Sailfish OS (nativ, uden Android App Support)
@@ -11,7 +11,7 @@ URL:            https://github.com/storefyr/M-lmfeida
 Source0:        Mindustry-BE-Desktop-%{mindustry_build}.jar
 Source1:        openjdk17-jre-aarch64.tar.gz
 Source2:        harbour-malmfeida.desktop
-Source3:        harbour-malmfeida.sh
+Source3:        harbour-malmfeida.c
 Source4:        harbour-malmfeida.png
 Source5:        eglshim.c
 Source6:        patch-jar.py
@@ -28,6 +28,9 @@ Spillet gemmer data i ~/.local/share/malmfeida (MINDUSTRY_DATA_DIR).
 %prep
 
 %build
+# Launcher skal være en rigtig ELF-binær - sailjail på SFOS nægter at sandbox'e
+# shell-scripts ("is not elf binary"), så app-rækkestart fejler med et script.
+gcc -O2 -Wall -o harbour-malmfeida %{SOURCE3}
 gcc -shared -fPIC -O2 -Wall -Wl,-soname,libEGL.so.1 -o eglshim.so %{SOURCE5} -ldl
 # Patch jar'en så arc's SdlApplication.init() altid tager GLES-grenen
 # (GLES.createCapabilities + SdlGLESProvider) - desktop-GL virker ikke med
@@ -42,7 +45,7 @@ install -D -m 0644 Mindustry-patched.jar %{buildroot}%{_datadir}/harbour-malmfei
 mkdir -p %{buildroot}%{_datadir}/harbour-malmfeida/jre
 tar -xzf %{SOURCE1} -C %{buildroot}%{_datadir}/harbour-malmfeida/jre --strip-components=1
 install -D -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/harbour-malmfeida.desktop
-install -D -m 0755 %{SOURCE3} %{buildroot}%{_bindir}/harbour-malmfeida
+install -D -m 0755 harbour-malmfeida %{buildroot}%{_bindir}/harbour-malmfeida
 install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/icons/hicolor/86x86/apps/harbour-malmfeida.png
 install -D -m 0755 eglshim.so %{buildroot}%{_datadir}/harbour-malmfeida/libeglshim.so
 # LWJGL GLES native (mangler i Mindustry desktop-jar); launcher peger på den via -Dorg.lwjgl.librarypath

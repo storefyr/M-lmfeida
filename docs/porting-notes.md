@@ -397,3 +397,16 @@ eglplatform_wayland.so crasher (hs_err + core dump i $HOME).
   så JVM's exit-handlers (og dermed libhybris-dtor'en) aldrig kører ved lukning
 - -XX:ErrorFile flytter hs_err ind i ~/.local/share/malmfeida/ (stadig rapporter ved
   rigtige crash midt i kørslen, men ikke spam i $HOME ved hver lukning)
+
+
+## Release 22: launcher som rigtig ELF-binær (sailjail krav)
+
+Grid-start fejlede fordi journalen viste:
+  invoker: warning: enforcing sandboxing for '/usr/bin/harbour-malmfeida'
+  sailjail: /usr/bin/harbour-malmfeida: is not elf binary: Inappropriate ioctl for device
+Sailjail på SFOS 5.2 nægter at sandbox'e shell-scripts - og app-rækken launcher
+kun gennem sailjail. Fix: rpm/harbour-malmfeida.c kompileres i %build og installeres
+som /usr/bin/harbour-malmfeida (ELF). Samme logik som før: env (wayland/EGL/shim via
+LD_PRELOAD), ulimit -c 0, java i egen session (setsid) med trap der SIGKILL'er java
+ved TERM/INT/HUP (undgår exit-crash i libhybris), tee af output til launch.log.
+Shell-scriptet rpm/harbour-malmfeida.sh er fjernet.
