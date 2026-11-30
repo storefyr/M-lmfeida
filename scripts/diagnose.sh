@@ -12,11 +12,12 @@ echo "== rpm: $(rpm -q harbour-malmfeida 2>&1) =="
 HYBRIS_DEBUG=1 HYBRIS_TRACE=1 EGLSHIM_DEBUG=1 GLSHIM_DEBUG=1 /usr/bin/harbour-malmfeida >"$RUN" 2>&1 &
 PID=$!
 i=0
-while [ $i -lt 25 ]; do
+while [ $i -lt 60 ]; do
     kill -0 "$PID" 2>/dev/null || break
     sleep 1
     i=$((i + 1))
 done
+if kill -0 "$PID" 2>/dev/null; then echo "== stadig i live efter ${i}s (dræbes nu) =="; else echo "== proces selv afsluttet efter ~${i}s =="; fi
 kill "$PID" 2>/dev/null
 for p in $(ps | grep '[M]industry.jar' | awk '{print $1}'); do
     kill "$p" 2>/dev/null
