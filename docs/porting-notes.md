@@ -546,3 +546,16 @@ Fix: glfuncs.h parses nu rigtige prototyper fra GLES3/gl3.h
 antal/typer (218 af 241 funktioner; resten er EXT/OES-fallback via W-makroer).
 glshim.c henter nu GL-typer fra gl3.h. Verificeret lokalt: gen + gcc glshim
 (245 gl-exports) + g++ sdl-jni (283 JNI-exports) OK.
+
+## R31 - shadere fejlede: Mali afviser "#version 150" (desktop-GLSL)
+
+R30 på enheden: SDL/EGL/GL-kontekst OK, lyd OK, shadere nås — men
+`Failed to compile shader ... P0007: Language version '150' unknown, this
+compiler only supports up to version '320 es'`. Årsag: arc (7445105cd2)
+Shader.preprocess() vælger "#version 150" når `Core.app.isDesktop()` og
+GLVersion.atLeast(3,2) — vi kører DesktopLauncher på en ES-kontekst.
+
+Fix: nyt scripts/patch-cp-str.py gør præcis Udskiftning af constant-pool
+Utf8-strenge i én class i jar'en (kun cp-området genskrives; resten byte-identisk).
+%build kører nu: patch Shader.class 150->"300 es", 130->"300 es" efter merge.
+Verificeret i RPM: cp 198/200/202 = "300 es", jar intakt (12817 entries).
