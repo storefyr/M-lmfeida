@@ -17,10 +17,13 @@ import sys
 import zipfile
 
 jar_path, cls_path = sys.argv[1], sys.argv[2]
+def unesc(s):
+    return s.replace('\\n', '\n').replace('\\t', '\t').replace('\\\\', '\\')
+
 pairs = []
 for a in sys.argv[3:]:
     old, new = a.split('=', 1)
-    pairs.append((old.encode('utf8'), new.encode('utf8')))
+    pairs.append((unesc(old).encode('utf8'), unesc(new).encode('utf8')))
 
 data = open(jar_path, 'rb').read()
 zin = zipfile.ZipFile(io.BytesIO(data))

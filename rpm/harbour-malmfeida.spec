@@ -2,7 +2,7 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        31%{?dist}
+Release:        32%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc gcc-c++ SDL2
 Requires:       SDL2
@@ -62,7 +62,7 @@ $PY %{SOURCE9} Mindustry-fat.jar %{SOURCE0} %{SOURCE7} %{SOURCE8} --exclude libS
 # arc's Shader.preprocess() vælger "#version 150" (desktop-GLSL) fordi vi kører
 # som desktop - Mali's ES-kompiler kun op til "320 es". Patch cp-strengene til
 # "300 es" så shadere kompilerer som GLES.
-$PY %{SOURCE13} Mindustry-fat.jar arc/graphics/gl/Shader.class 150="300 es" 130="300 es"
+$PY %{SOURCE13} Mindustry-fat.jar arc/graphics/gl/Shader.class 150="300 es" 130="300 es" ' vec4 fragColor;\n'=' lowp vec4 fragColor;\n'
 
 %install
 install -D -m 0644 Mindustry-fat.jar %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar
