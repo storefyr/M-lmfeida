@@ -17,15 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef unsigned int GLenum;
-typedef unsigned char GLboolean;
-typedef unsigned int GLbitfield;
-typedef int GLint;
-typedef int GLsizei;
-typedef unsigned char GLubyte;
-typedef unsigned int GLuint;
-typedef float GLfloat;
-typedef void GLvoid;
+#include <GLES3/gl3.h> /* GL-typer + prototyper (build dir har GLES3/ fra native-headers.tar.gz) */
 
 static void *gles = NULL;
 

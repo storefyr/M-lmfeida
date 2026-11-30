@@ -18,9 +18,12 @@ import zipfile
 jar_path, sdl_java, sdgl_java, out_c, out_h = sys.argv[1:6]
 gl3h = sys.argv[6] if len(sys.argv) > 6 else None
 gl3_declared = set()
+gl3_protos = {}
 if gl3h:
-    for m in re.finditer(r'GL_APICALL\s+[\w\s\*]+?\b(gl[A-Z]\w*)\s*\(', open(gl3h).read(), re.S):
-        gl3_declared.add(m.group(1))
+    _txt = open(gl3h).read()
+    for m in re.finditer(r'GL_APICALL\s+(.+?)\s*GL_APIENTRY\s+(gl[A-Z]\w*)\s*\(([^;]*?)\)\s*;', _txt, re.S):
+        gl3_protos[m.group(2)] = (' '.join(m.group(1).split()), m.group(3).strip())
+        gl3_declared.add(m.group(2))
 
 # ---------- læs native-metoder fra jar-klasser ----------
 def class_natives(zf, name):
@@ -296,8 +299,40 @@ def desc_c(d):
         return 'void *' if 'Buffer' in d or 'Object' in d else 'const char *'
     return 'void *'
 
-gl = ['/* autogenereret af gen-sdl-jni.py */', '']
+def split_params(params):
+    if not params or params == 'void':
+        return []
+    parts, depth, cur = [], 0, ''
+    for ch in params:
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            parts.append(cur.strip())
+            cur = ''
+        else:
+            cur += ch
+    if cur.strip():
+        parts.append(cur.strip())
+    return parts
+
+gl = ['/* autogenereret af gen-sdl-jni.py */',
+      '#include <GLES3/gl3.h> /* rigtige prototyper: forwardere må ikke gætte arg-typer */',
+      '']
 for n in sorted(gl_names):
+    if n in gl3_protos:
+        # rigtig prototype fra gl3.h - korrekt antal/typer af argumenter
+        ret, params = gl3_protos[n]
+        ps = split_params(params)
+        args = ', '.join(ps) if ps else 'void'
+        names = ', '.join(re.search(r'(\w+)\s*$', p).group(1) for p in ps) if ps else ''
+        gl.append('static %s (*p_%s)(%s);' % (ret, n, args))
+        call = 'p_%s(%s)' % (n, names)
+        gl.append('%s %s(%s){ if(!p_%s){ p_%s = (%s (*)(%s))resolve("%s"); if(!p_%s) p_%s = (%s (*)(%s))noop; } %s; }' % (
+            ret, n, args, n, n, ret, args, n, n, n, ret, args,
+            ('return ' + call) if ret != 'void' else call))
+        continue
     if n not in sdgl_natives:
         gl.append('W0(void, %s)' % n)
         continue
