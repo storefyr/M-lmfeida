@@ -3,8 +3,7 @@
 #  - stabil Mindustry-release (v160.8): Mindustry.jar + dependencies.jar + assets.jar
 #  - OpenJDK 17 JRE (aarch64, Temurin)
 #  - arc's SDL.java/SDLGL.java (til gen-sdl-jni.py, som bygger libsdl-arcarm64.so)
-#  - native headers (jni.h, SDL2, GLES3) til kompilering af libsdl-arcarm64.so
-#    (SDL2-headers kopieres fra runnerens libsdl2-dev - se workflow)
+#  - native headers (jni.h, SDL2 fra source-tarball, GLES3) til libsdl-arcarm64.so
 #  - merge-jars.py + gen-sdl-jni.py (køres i spec'ens %build)
 set -eu
 
@@ -38,7 +37,11 @@ H="$OUTDIR/.native-headers-src"
 mkdir -p "$H/jni" "$H/SDL2" "$H/GLES3" "$H/KHR"
 curl -fL --retry 3 "https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/share/native/include/jni.h" -o "$H/jni/jni.h"
 curl -fL --retry 3 "https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/unix/native/include/jni_md.h" -o "$H/jni/jni_md.h"
-cp -rL /usr/include/SDL2/. "$H/SDL2/"
+T=$(mktemp -d)
+curl -fL --retry 3 "https://github.com/libsdl-org/SDL/releases/download/release-2.32.8/SDL2-2.32.8.tar.gz" -o "$T/sdl2.tar.gz"
+tar -xzf "$T/sdl2.tar.gz" -C "$T"
+cp "$T"/SDL2-2.32.8/include/*.h "$H/SDL2/"
+rm -rf "$T"
 curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/api/GLES3/gl3.h" -o "$H/GLES3/gl3.h"
 curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/api/GLES3/gl3platform.h" -o "$H/GLES3/gl3platform.h"
 curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/main/api/KHR/khrplatform.h" -o "$H/KHR/khrplatform.h"
