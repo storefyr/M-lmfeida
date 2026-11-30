@@ -214,7 +214,12 @@ def gen(cls_jni, mname, desc, javasrc, is_gl, overload):
     if overload:
         name += '__' + jni_desc_mangle(desc)
     if is_gl and mname == 'init':
-        body = 'return env->NewStringUTF((const char*)glGetString(0x1F02)); /* GL_VERSION */'
+        # arc's SDLGL.init() returnerer NULL ved succes og en fejlstreng ved fejl
+        # (SdlGraphics kaster "GLEW failed to initialize: <streng>" hvis != null).
+        # Uden GLEW tjekker vi i stedet at der virkelig er en aktuel GLES-kontekst.
+        body = ('const char *v = (const char *)glGetString(0x1F02); /* GL_VERSION */\n'
+                '        if(!v) return env->NewStringUTF("glGetString(GL_VERSION) returned NULL");\n'
+                '        return NULL;')
     lines.append('JNIEXPORT %s JNICALL %s(JNIEnv *env, jclass clazz%s)' % (
         jret_jni, name, ''.join(', ' + p for p in jparams_c)))
     lines.append('{')
