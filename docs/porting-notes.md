@@ -530,3 +530,19 @@ Fix i gen-sdl-jni.py: alle `env->NewStringUTF(x)` i genererede kroppe skrives
 Diagnose: kører nu også med GLSHIM_DEBUG=1 (så glshim logger
  "resolve(name) -> NULL (noop)") og leder efter hs_err både i $HOME og i
  ~/.local/share/malmfeida/ (launcher sætter -XX:ErrorFile dér).
+
+## R30 - glshim-forwardere med forkerte arg-typer (SIGSEGV i strlen ved glShaderSource)
+
+R29 på enheden kom helt til shader-kompilering (LoadRenderer -> Shader ->
+glShaderSource), så SIGSEGV i strlen. hs_err Java frames viste
+SDLGL.glShaderSource. Årsag: gen-sdl-jni.py genererede glfuncs.h-forwardere
+ud fra JAVA-signaturen (glShaderSource(int,String) -> W2(void,...,int,const char*))
+— kun 2 af de rigtige 4 C-argumenter blev videresendt til Mali
+(glShaderSource(shader,count,&str,NULL)), så Mali læste string-ptr fra et
+ugyldigt register -> strlen(garbage).
+
+Fix: glfuncs.h parses nu rigtige prototyper fra GLES3/gl3.h
+(GL_APICALL <ret> GL_APIENTRY name(params)) og laver forwardere med korrekt
+antal/typer (218 af 241 funktioner; resten er EXT/OES-fallback via W-makroer).
+glshim.c henter nu GL-typer fra gl3.h. Verificeret lokalt: gen + gcc glshim
+(245 gl-exports) + g++ sdl-jni (283 JNI-exports) OK.
