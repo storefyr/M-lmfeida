@@ -7,3 +7,4 @@ BUILDROOT/
 *.apk
 rpm/*.jar
 rpm/*.tar.gz
+__pycache__/
