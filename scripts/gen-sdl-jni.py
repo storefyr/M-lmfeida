@@ -218,6 +218,11 @@ def gen(cls_jni, mname, desc, javasrc, is_gl, overload):
     name = 'Java_%s_%s' % (jni_mangle(cls_jni), jni_mangle(mname))
     if overload:
         name += '__' + jni_desc_mangle(desc)
+    if mname == 'SDL_PollEvent' and not overload:
+        # diagnostik: log kun QUIT (0x100) og WINDOW (0x200) events, så vi kan se
+        # hvad der får spillet til at lukke ned (f.eks. compositor close -> quit)
+        body = body.replace('if(SDL_PollEvent(&e)){',
+            'if(SDL_PollEvent(&e)){ if(e.type == 0x100 || e.type == 0x200) fprintf(stderr, "[sdl] event type=0x%x win=0x%x d1=%d d2=%d\\n", e.type, e.window.event, e.window.data1, e.window.data2);')
     if is_gl and mname == 'init':
         # arc's SDLGL.init() returnerer NULL ved succes og en fejlstreng ved fejl
         # (SdlGraphics kaster "GLEW failed to initialize: <streng>" hvis != null).
@@ -242,6 +247,7 @@ out.append('#include <jni.h>')
 out.append('#include <SDL.h>')
 out.append('#include <stdlib.h>')
 out.append('#include <string.h>')
+out.append('#include <stdio.h>')
 out.append('')
 out.append('static jclass IAEClass;')
 out.append('/* kompileres som C++ (g++), så jnigen-kroppene kan bruge env->... direkte */')
