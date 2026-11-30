@@ -9,7 +9,7 @@ touch "$MARK"
 echo "== rpm: $(rpm -q harbour-malmfeida 2>&1) =="
 
 # NB: 'timeout' findes ikke på SFOS - brug background + sleep + kill (busybox-venligt)
-HYBRIS_DEBUG=1 HYBRIS_TRACE=1 EGLSHIM_DEBUG=1 /usr/bin/harbour-malmfeida >"$RUN" 2>&1 &
+HYBRIS_DEBUG=1 HYBRIS_TRACE=1 EGLSHIM_DEBUG=1 GLSHIM_DEBUG=1 /usr/bin/harbour-malmfeida >"$RUN" 2>&1 &
 PID=$!
 i=0
 while [ $i -lt 25 ]; do
@@ -70,7 +70,7 @@ grep -i -E 'wlegl|gralloc|fatal|assert|abort|native-egl|hybris-egl|advertise' "$
 
 echo "== hs_err (nye siden denne kørsel) =="
 _found=0
-for ERR in $(ls "$HOME"/hs_err_pid*.log 2>/dev/null | sort); do
+for ERR in $(ls "$HOME"/hs_err_pid*.log "$HOME"/.local/share/malmfeida/hs_err_pid*.log 2>/dev/null | sort -u); do
     if [ "$ERR" -nt "$MARK" ]; then
         _found=1
         echo "-- $ERR"
