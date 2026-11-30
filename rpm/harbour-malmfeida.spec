@@ -2,7 +2,7 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        32%{?dist}
+Release:        33%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc gcc-c++ SDL2
 Requires:       SDL2

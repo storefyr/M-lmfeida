@@ -127,9 +127,11 @@ def jni_mangle(s):
     return s.replace('_', '_1').replace('.', '_')
 
 def jni_desc_mangle(desc):
-    # JNI long-name descriptor-mangling (uden parens): _ -> _1, / -> _, ; -> _2, [ -> _3
-    s = desc.replace('(', '').replace(')', '')
-    s = s.replace('_', '_1')
+    # JNI long-name: HotSpot's long_jni_name mapper KUN parameterdelen mellem
+    # '(' og ')' - hverken parens eller returtypen efter ')' må med.
+    # _ -> _1, / -> _, ; -> _2, [ -> _3
+    params = desc[1:desc.index(')')]
+    s = params.replace('_', '_1')
     s = s.replace('/', '_').replace(';', '_2').replace('[', '_3')
     return s
 
