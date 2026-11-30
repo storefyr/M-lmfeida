@@ -16,11 +16,14 @@ env:
   MINDUSTRY_TAG: 'v160.8'
 
 jobs:
-  build-rpm:
-    name: Build RPM (aarch64 - Jolla Phone 2026)
+  # enkelt job: byg RPM og upload den direkte til releasen i samme job.
+  # (to jobs med upload-artifact/download-artifact gav race: download fandt
+  #  0 artefakter lige efter upload, så releasen blev tom)
+  release:
+    name: Build RPM + publish release (aarch64 - Jolla Phone 2026)
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.ver.outputs.version }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -55,34 +58,11 @@ jobs:
               cp -v RPMS/*.rpm /home/mersdk/project/RPMS/ || true
             "
 
-      - name: Upload RPM artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: rpm-aarch64
-          path: RPMS/*.rpm
-          retention-days: 90
-
-  create-github-release:
-    name: Create GitHub Release
-    runs-on: ubuntu-latest
-    needs: build-rpm
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download RPM
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          pattern: rpm-aarch64
-          merge-multiple: true
-
-      - name: Create Release
+      - name: Create/Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ needs.build-rpm.outputs.version }}
-          name: Málmfeida v${{ needs.build-rpm.outputs.version }}
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Málmfeida v${{ steps.ver.outputs.version }}
           body: |
             Málmfeida – Mindustry til Sailfish OS (Jolla Phone 2026, aarch64, Sailfish OS 5.x).
             Kører nativt – ingen Android App Support (Alien Dalvik) og intet fra Google nødvendig.
@@ -91,6 +71,7 @@ jobs:
             ```
             curl -fsSL https://raw.githubusercontent.com/storefyr/M-lmfeida/${{ github.ref_name }}/scripts/install.sh -o /tmp/malmfeida-install.sh && sh /tmp/malmfeida-install.sh
             ```
-          files: dist/*.rpm
+          files: RPMS/*.rpm
           draft: false
           prerelease: false
+          overwrite_files: true
