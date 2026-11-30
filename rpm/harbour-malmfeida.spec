@@ -51,9 +51,9 @@ command -v python3 >/dev/null 2>&1 || PY=python
 # Byg libsdl-arcarm64.so: JNI-wrappere genereres fra jar-klasserne + arc's
 # SDL.java/SDLGL.java (jnigen-kommentarer), kompileres som C++ mod SDL2/GLES3-headers.
 # SDL_*/gl*-symboler resolv'es ved runtime (system-SDL2 + vores glshim).
-$PY %{SOURCE11} %{SOURCE0} arc-jni/SDL.java arc-jni/SDLGL.java sdl-jni.c glfuncs.h native-headers/GLES3/gl3.h
+$PY %{SOURCE11} %{SOURCE0} SDL.java SDLGL.java sdl-jni.c glfuncs.h GLES3/gl3.h
 gcc -shared -fPIC -O2 -Wall -I. -Wl,-soname,libGL.so.1 -o glshim.so %{SOURCE6} -ldl
-g++ -shared -fPIC -O2 -fpermissive -w -Inative-headers/jni -Inative-headers/SDL2 -Inative-headers -x c++ -o libsdl-arcarm64.so sdl-jni.c -ldl
+g++ -shared -fPIC -O2 -fpermissive -w -Ijni -ISDL2 -I. -x c++ -o libsdl-arcarm64.so sdl-jni.c -ldl
 # Pak stabil Mindustry's tre jar'er sammen til én fat jar; drop den bundne x64
 # libSDL2.so (vi bruger systemets SDL2 via java.library.path) og læg vores
 # libsdl-arcarm64.so ind under det navn arc's loader leder efter.
