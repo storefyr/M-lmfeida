@@ -504,3 +504,13 @@ artefakter lige efter upload, releasen blev tom (R27 første forsøg). Nu bygger
 og uploader samme job direkte til releasen (permissions: contents: write).
 Bemærk: force-push af eksisterende tag udløste ikke altid et nyt push-run;
 slet + gen-push af tagget virker.
+
+## R28 - SDLGL.init skal returnere NULL ved succes
+
+R27 på enheden fik EGL-kontekst + makeCurrent OK, men fejlede i
+SdlGraphics.<init>: `GLEW failed to initialize: OpenGL ES 3.2 v1.r54...`.
+Årsag: vores gen-sdl-jni.py overskrev SDLGL.init til at returnere
+glGetString(GL_VERSION) — men arc's init() returnerer NULL ved succes og en
+fejlstreng ved fejl (SdlGraphics kaster hvis != null). Rettet: returner NULL
+når glGetString(GL_VERSION) != NULL, ellers fejlstreng. Verificeret lokalt
+(gen + g++: 283 exports identiske) og i RPM (streng + symbol + NEEDED OK).
