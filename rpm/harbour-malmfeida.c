@@ -70,6 +70,8 @@ int main(int argc, char **argv)
     snprintf(softgllib, sizeof(softgllib), "%s/softgl/lib", DIR);
     snprintf(egllib, sizeof(egllib), "%s/libEGL.so.1", softgllib);
     snprintf(gllib, sizeof(gllib), "%s/libGL.so.1", softgllib);
+    if (access(gllib, F_OK) != 0)
+        snprintf(gllib, sizeof(gllib), "%s/libGLESv2.so.2", softgllib); /* SFOS targets have no mesa libGL */
     snprintf(drilib, sizeof(drilib), "%s/dri", softgllib);
     const char *sg = getenv("MALMFEIDA_SOFTGL");
     int use_softgl = !(sg && strcmp(sg, "0") == 0) && access(egllib, F_OK) == 0;
@@ -78,7 +80,7 @@ int main(int argc, char **argv)
                  getenv("LD_LIBRARY_PATH") ? ":" : "", ENV("LD_LIBRARY_PATH"));
         setenv("LD_LIBRARY_PATH", lp, 1);
         setenv("SDL_EGL_LIBRARY", egllib, 1);
-        setenv("SDL_OPENGL_LIBRARY", gllib, 1); /* desktop GL via llvmpipe */
+        setenv("SDL_OPENGL_LIBRARY", gllib, 1); /* desktop GL (libGL) or GLES2 via llvmpipe */
         setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1);
         setenv("GALLIUM_DRIVER", "llvmpipe", 1);
         setenv("MESA_LOADER_DRIVER_OVERRIDE", "swrast", 1);

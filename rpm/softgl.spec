@@ -32,15 +32,17 @@ URL:            https://github.com/storefyr/M-lmfeida
 # everything needed beyond the SFOS base is bundled during the install step.
 AutoReqProv:    no
 
+# Kun pakker der findes i SFOS-målrepoerne (5.0/5.1): libEGL, libGLESv2 og
+# libglapi (allerede en del af basis-målet). mesa-llvmpipe-libGL/-libGLESv1
+# findes IKKE i målrepoet — libGL.so.1/libGLESv1_CM.so.1 pakkes derfor kun
+# hvis de alligevel ligger i målet (glob-beskyttet i install-trinnet).
 BuildRequires:  mesa-llvmpipe-libEGL
-BuildRequires:  mesa-llvmpipe-libGL
 BuildRequires:  mesa-llvmpipe-libGLESv2
-BuildRequires:  mesa-llvmpipe-libGLESv1
 BuildRequires:  mesa-llvmpipe-libglapi
 
 %description
-Private bundle of the Sailfish OS Mesa llvmpipe libraries (libEGL, libGL,
-libGLESv2, libGLESv1_CM, libglapi, swrast DRI driver and their non-base
+Private bundle of the Sailfish OS Mesa llvmpipe libraries (libEGL,
+libGLESv2, libglapi, swrast DRI driver and their non-base
 dependencies such as libLLVM) for Málmfeida on Jolla Phone 2026. The launcher
 prepends /usr/share/harbour-malmfeida/softgl/lib to LD_LIBRARY_PATH and sets
 SDL_EGL_LIBRARY/SDL_OPENGL_LIBRARY there plus LIBGL_ALWAYS_SOFTWARE=1, so
