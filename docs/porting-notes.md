@@ -559,3 +559,12 @@ Fix: nyt scripts/patch-cp-str.py gør præcis Udskiftning af constant-pool
 Utf8-strenge i én class i jar'en (kun cp-området genskrives; resten byte-identisk).
 %build kører nu: patch Shader.class 150->"300 es", 130->"300 es" efter merge.
 Verificeret i RPM: cp 198/200/202 = "300 es", jar intakt (12817 entries).
+
+## R32 - fragment-shader: "no default precision defined for variable 'fragColor'"
+
+R31 på enheden: vertex-shader OK nu (P0007 væk), men fragment fejlede med
+S0032 — arc prepræfixer `out vec4 fragColor;` uden precision før
+`#ifdef GL_ES precision...`-blokken; GLSL ES kræver precision på float.
+Fix: patch-cp-str.py udvider nu også cp-strengen " vec4 fragColor;\n" til
+" lowp vec4 fragColor;\n" (eksplicit precision). \n-escape dekodes i scriptet.
+Verificeret lokalt: cp 213 = lowp-variant, jar intakt.
