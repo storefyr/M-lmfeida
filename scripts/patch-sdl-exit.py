@@ -111,7 +111,8 @@ for _ in range(mc):
 assert exit_code_off is not None, 'exit()V ikke fundet i ' + cls_path
 
 patched = bytearray(cls)
-patched[exit_code_off:exit_code_off+6] = bytes([0xb1, 0x00, 0x00, 0x00, 0x00, 0x00])
+# 5x nop + return: alt skal være reachable - NOPs efter return giver VerifyError
+patched[exit_code_off:exit_code_off+6] = bytes([0x00, 0x00, 0x00, 0x00, 0x00, 0xb1])
 assert len(patched) == len(cls)
 
 tmp = jar_path + '.patched'
