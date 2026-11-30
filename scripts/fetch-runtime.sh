@@ -51,5 +51,6 @@ rm -rf "$H"
 # Scripts til %build
 cp "$(dirname "$0")/merge-jars.py" "$OUTDIR/merge-jars.py"
 cp "$(dirname "$0")/gen-sdl-jni.py" "$OUTDIR/gen-sdl-jni.py"
+cp "$(dirname "$0")/patch-cp-str.py" "$OUTDIR/patch-cp-str.py"
 
 echo "Færdig: $(ls -la "$OUTDIR")" >&2

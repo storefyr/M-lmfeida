@@ -2,7 +2,7 @@
 
 Name:           harbour-malmfeida
 Version:        160.8
-Release:        30%{?dist}
+Release:        31%{?dist}
 AutoReqProv:    no
 BuildRequires:  gcc gcc-c++ SDL2
 Requires:       SDL2
@@ -22,6 +22,7 @@ Source9:        merge-jars.py
 Source10:       native-headers.tar.gz
 Source11:       gen-sdl-jni.py
 Source12:       arc-jni.tar.gz
+Source13:       patch-cp-str.py
 
 %description
 Málmfeida er en afgrening af Mindustry (https://github.com/Anuken/Mindustry) til Sailfish OS.
@@ -58,6 +59,10 @@ g++ -shared -fPIC -O2 -fpermissive -w -Ijni -ISDL2 -I. -x c++ -o libsdl-arcarm64
 # libSDL2.so (vi bruger systemets SDL2 via java.library.path) og læg vores
 # libsdl-arcarm64.so ind under det navn arc's loader leder efter.
 $PY %{SOURCE9} Mindustry-fat.jar %{SOURCE0} %{SOURCE7} %{SOURCE8} --exclude libSDL2.so --add libsdl-arcarm64.so=libsdl-arcarm64.so
+# arc's Shader.preprocess() vælger "#version 150" (desktop-GLSL) fordi vi kører
+# som desktop - Mali's ES-kompiler kun op til "320 es". Patch cp-strengene til
+# "300 es" så shadere kompilerer som GLES.
+$PY %{SOURCE13} Mindustry-fat.jar arc/graphics/gl/Shader.class 150="300 es" 130="300 es"
 
 %install
 install -D -m 0644 Mindustry-fat.jar %{buildroot}%{_datadir}/harbour-malmfeida/Mindustry.jar
