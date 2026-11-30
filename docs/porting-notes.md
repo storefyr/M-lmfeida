@@ -601,3 +601,9 @@ Fix (pragmatisk): nyt scripts/patch-sdl-exit.py NOP'er exit()'s kode
 ikke lukker spillet. Verificeret i R35-RPM: exit() code = b10000000000.
 Bemærk: in-game "quit" virker ikke med dette patch; luk via Lipstick
 (invoker -> SIGTERM -> launcher kill -9 java).
+
+## R36 - VerifyError fix: exit()-patch skal være nop*5+return
+
+R35 på enheden fejlede med `java.lang.VerifyError: Expecting a stack map frame
+@1: nop` — NOPs efter `return` er unreachable code. R36 bruger 5x nop + return
+(0000000000b1), verifier-sikkert. Verificeret i R36-RPM.
