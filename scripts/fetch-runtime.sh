@@ -30,7 +30,7 @@ mkdir -p "$S"
 for f in SDL.java SDLGL.java; do
     curl -fL --retry 3 "https://raw.githubusercontent.com/Anuken/Arc/${ARC_HASH}/backends/backend-sdl/src/arc/backend/sdl/jni/${f}" -o "$S/${f}"
 done
-tar -czf "$OUTDIR/arc-jni.tar.gz" -C "$S" .
+tar -czf "$OUTDIR/arc-jni.tar.gz" -C "$S" SDL.java SDLGL.java
 rm -rf "$S"
 
 echo "Pakker native headers (jni.h, SDL2, GLES3) ..." >&2
@@ -42,7 +42,7 @@ cp /usr/include/SDL2/*.h "$H/SDL2/"
 curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/api/GLES3/gl3.h" -o "$H/GLES3/gl3.h"
 curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/api/GLES3/gl3platform.h" -o "$H/GLES3/gl3platform.h"
 curl -fL --retry 3 "https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/main/api/KHR/khrplatform.h" -o "$H/KHR/khrplatform.h"
-tar -czf "$OUTDIR/native-headers.tar.gz" -C "$H" .
+tar -czf "$OUTDIR/native-headers.tar.gz" -C "$H" jni SDL2 GLES3 KHR
 rm -rf "$H"
 
 # Scripts til %build
