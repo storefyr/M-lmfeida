@@ -587,3 +587,17 @@ med exit=0 kort efter [RAM] (2-10 s; fra app-rækken sås kun lipsticks cover).
 Ingen hs_err, ingen [E] -> SDL_EVENT_QUIT postet under load (loop() stopper kun
 sådan). R34: SDL_PollEvent-wrapperen logger nu QUIT (0x100)/WINDOW (0x200)
 events som "[sdl] event type=..." for at se hvad der lukker vinduet.
+
+## R35 - spillet lukker selv ned ~2s efter start (Core.app.exit() uden QUIT-event)
+
+R34 på enheden: fejlfri SDL/EGL/GL-load, men processen dør med exit=0 ~2s efter
+[RAM]. Tråd-dumps (SIGQUIT) viste main i SdlApplication.cleanup() (finally i
+konstruktøren) — dvs. loop() returnerede. Ingen SDL_QUIT (0x100) blev logget af
+vores PollEvent-hook og ingen [E]/undtagelse i loggen, så running=false kom fra
+SdlApplication.exit() (linje 328) — dvs. noget kaldte Core.app.exit() under load.
+
+Fix (pragmatisk): nyt scripts/patch-sdl-exit.py NOP'er exit()'s kode
+(aload_0;iconst_0;putfield running;return -> return+NOPs), så spuriøs exit()
+ikke lukker spillet. Verificeret i R35-RPM: exit() code = b10000000000.
+Bemærk: in-game "quit" virker ikke med dette patch; luk via Lipstick
+(invoker -> SIGTERM -> launcher kill -9 java).
